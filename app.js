@@ -1,3 +1,5 @@
+const STORAGE_KEY = "pomodoro_sessions_v1";
+
 const durations = {
   focus: 25 * 60,
   shortBreak: 5 * 60,
@@ -9,8 +11,9 @@ let remainingSeconds = durations.focus;
 let endTimestamp = null;
 let intervalId = null;
 let isRunning = false;
-let completedFocusCount = 0; // Increments after each finished focus block
+let completedFocusCount = 0;
 let audioCtx = null;
+let sessions = loadSessions();
 
 const timeDisplay = document.getElementById("timeDisplay");
 const statusBanner = document.getElementById("statusBanner");
@@ -29,6 +32,217 @@ const longBreakInput = document.getElementById("longBreakInput");
 const autoCycleInput = document.getElementById("autoCycleInput");
 const soundInput = document.getElementById("soundInput");
 const notifyInput = document.getElementById("notifyInput");
+
+const todayMinutesStat = document.getElementById("todayMinutesStat");
+const todayCountStat = document.getElementById("todayCountStat");
+const streakStat = document.getElementById("streakStat");
+const chartMaxLabel = document.getElementById("chartMaxLabel");
+const sevenDayChart = document.getElementById("sevenDayChart");
+const sessionList = document.getElementById("sessionList");
+const exportCsvBtn = document.getElementById("exportCsvBtn");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+function toLocalDayKey(dateObj) {
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const day = String(dateObj.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function loadSessions() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item) =>
+        item &&
+        typeof item.id === "string" &&
+        typeof item.task === "string" &&
+        typeof item.category === "string" &&
+        typeof item.durationMinutes === "number" &&
+        typeof item.completedAt === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveSessions() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  } catch {
+    setStatus("Warning: could not save session history to localStorage.");
+  }
+}
+
+function recordCompletedFocus(taskLabel, category, durationSeconds) {
+  const session = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    task: taskLabel,
+    category,
+    durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
+    completedAt: new Date().toISOString(),
+  };
+  sessions = [session, ...sessions];
+  saveSessions();
+  renderAnalytics();
+}
+
+function computeStats() {
+  const now = new Date();
+  const todayKey = toLocalDayKey(now);
+
+  const minutesByDay = new Map();
+  let todayMinutes = 0;
+  let todayCount = 0;
+
+  for (const s of sessions) {
+    const dt = new Date(s.completedAt);
+    if (Number.isNaN(dt.getTime())) continue;
+    const key = toLocalDayKey(dt);
+    minutesByDay.set(key, (minutesByDay.get(key) || 0) + s.durationMinutes);
+    if (key === todayKey) {
+      todayMinutes += s.durationMinutes;
+      todayCount += 1;
+    }
+  }
+
+  // Streak: count consecutive days with sessions starting from today or yesterday
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!minutesByDay.has(toLocalDayKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  let streak = 0;
+  while (minutesByDay.has(toLocalDayKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  // Last 7 days including today
+  const last7Days = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    const key = toLocalDayKey(d);
+    const shortLabel = d.toLocaleDateString(undefined, { weekday: "short" });
+    last7Days.push({
+      key,
+      label: shortLabel,
+      minutes: minutesByDay.get(key) || 0,
+    });
+  }
+
+  return { todayMinutes, todayCount, streak, last7Days };
+}
+
+function renderAnalytics() {
+  const { todayMinutes, todayCount, streak, last7Days } = computeStats();
+  todayMinutesStat.textContent = `${todayMinutes}m`;
+  todayCountStat.textContent = String(todayCount);
+  streakStat.textContent = `${streak}d`;
+
+  const maxMin = Math.max(0, ...last7Days.map((d) => d.minutes));
+  chartMaxLabel.textContent = `Max: ${maxMin}m`;
+
+  sevenDayChart.innerHTML = "";
+  for (const day of last7Days) {
+    const pct = maxMin > 0 ? Math.round((day.minutes / maxMin) * 100) : 0;
+    const col = document.createElement("div");
+    col.className = "bar-col";
+    col.title = `${day.label}: ${day.minutes} min`;
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    fill.style.height = `${pct}%`;
+
+    const label = document.createElement("span");
+    label.className = "bar-label";
+    label.textContent = day.label;
+
+    track.appendChild(fill);
+    col.appendChild(track);
+    col.appendChild(label);
+    sevenDayChart.appendChild(col);
+  }
+
+  sessionList.innerHTML = "";
+  if (sessions.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty-log";
+    empty.textContent = "No completed focus sessions yet.";
+    sessionList.appendChild(empty);
+    return;
+  }
+
+  for (const s of sessions.slice(0, 20)) {
+    const item = document.createElement("li");
+    item.className = "session-item";
+
+    const info = document.createElement("div");
+    info.className = "session-info";
+
+    const taskEl = document.createElement("span");
+    taskEl.className = "session-task";
+    taskEl.textContent = s.task;
+
+    const dt = new Date(s.completedAt);
+    const timeStr = Number.isNaN(dt.getTime())
+      ? ""
+      : dt.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    const metaEl = document.createElement("span");
+    metaEl.className = "session-meta";
+    metaEl.textContent = `${s.category} · ${s.durationMinutes}m · ${timeStr}`;
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "delete-btn";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", () => {
+      sessions = sessions.filter((entry) => entry.id !== s.id);
+      saveSessions();
+      renderAnalytics();
+    });
+
+    info.appendChild(taskEl);
+    info.appendChild(metaEl);
+    item.appendChild(info);
+    item.appendChild(delBtn);
+    sessionList.appendChild(item);
+  }
+}
+
+function escapeCsvCell(val) {
+  const str = String(val ?? "");
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+function exportSessionsCsv() {
+  if (sessions.length === 0) {
+    setStatus("No sessions to export.");
+    return;
+  }
+  const header = ["id", "task", "category", "durationMinutes", "completedAt"];
+  const rows = sessions.map((s) =>
+    [s.id, s.task, s.category, s.durationMinutes, s.completedAt].map(escapeCsvCell).join(",")
+  );
+  const csv = [header.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `pomodoro-sessions-${toLocalDayKey(new Date())}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 function formatTime(totalSeconds) {
   const safeSec = Math.max(0, totalSeconds);
@@ -78,7 +292,7 @@ function playChime() {
     }
 
     const now = audioCtx.currentTime;
-    const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5 soft triad
+    const notes = [523.25, 659.25, 783.99];
     notes.forEach((freq, idx) => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -137,7 +351,7 @@ function onTimerComplete() {
 
   if (finishedMode === "focus") {
     completedFocusCount += 1;
-    // Phase 3 will persist completed focus sessions here.
+    recordCompletedFocus(taskLabel, category, durations.focus);
   }
 
   playChime();
@@ -249,4 +463,13 @@ modeButtons.forEach((btn) => {
   input.addEventListener("change", syncDurationsFromInputs);
 });
 
+exportCsvBtn.addEventListener("click", exportSessionsCsv);
+
+clearHistoryBtn.addEventListener("click", () => {
+  sessions = [];
+  saveSessions();
+  renderAnalytics();
+});
+
 render();
+renderAnalytics();

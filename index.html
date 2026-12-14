@@ -7,71 +7,111 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="timer-card">
-    <div class="modes" role="tablist" aria-label="Timer modes">
-      <button class="mode-btn active" data-mode="focus">Focus</button>
-      <button class="mode-btn" data-mode="shortBreak">Short Break</button>
-      <button class="mode-btn" data-mode="longBreak">Long Break</button>
-    </div>
-
-    <section class="task-box" aria-label="Active task">
-      <input
-        type="text"
-        id="taskInput"
-        placeholder="What are you working on? (e.g., Graph BFS/DFS)"
-        maxlength="120"
-      />
-      <div class="task-meta">
-        <select id="categorySelect" aria-label="Task category">
-          <option value="DSA">DSA</option>
-          <option value="Project">Project</option>
-          <option value="Coursework">Coursework</option>
-          <option value="Other">Other</option>
-        </select>
-        <span class="cycle-badge" id="cycleBadge">Focus #1 of 4</span>
+  <main class="app-shell">
+    <section class="timer-card" aria-label="Pomodoro timer">
+      <div class="modes" role="tablist" aria-label="Timer modes">
+        <button class="mode-btn active" data-mode="focus">Focus</button>
+        <button class="mode-btn" data-mode="shortBreak">Short Break</button>
+        <button class="mode-btn" data-mode="longBreak">Long Break</button>
       </div>
+
+      <section class="task-box" aria-label="Active task">
+        <input
+          type="text"
+          id="taskInput"
+          placeholder="What are you working on? (e.g., Graph BFS/DFS)"
+          maxlength="120"
+        />
+        <div class="task-meta">
+          <select id="categorySelect" aria-label="Task category">
+            <option value="DSA">DSA</option>
+            <option value="Project">Project</option>
+            <option value="Coursework">Coursework</option>
+            <option value="Other">Other</option>
+          </select>
+          <span class="cycle-badge" id="cycleBadge">Focus #1 of 4</span>
+        </div>
+      </section>
+
+      <div class="time-display" id="timeDisplay">25:00</div>
+      <div class="status-banner" id="statusBanner" role="status" aria-live="polite"></div>
+
+      <div class="controls">
+        <button id="toggleBtn" class="primary">Start</button>
+        <button id="resetBtn">Reset</button>
+        <button id="skipBtn">Skip</button>
+      </div>
+
+      <details class="settings">
+        <summary>Customize durations &amp; behavior</summary>
+        <div class="settings-grid">
+          <label>
+            Focus (min)
+            <input type="number" id="focusInput" min="1" max="120" value="25" />
+          </label>
+          <label>
+            Short Break (min)
+            <input type="number" id="shortBreakInput" min="1" max="60" value="5" />
+          </label>
+          <label>
+            Long Break (min)
+            <input type="number" id="longBreakInput" min="1" max="90" value="15" />
+          </label>
+        </div>
+        <div class="toggles">
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoCycleInput" checked />
+            Auto-switch modes &amp; start next session
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="soundInput" checked />
+            Play completion chime
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="notifyInput" checked />
+            Desktop notifications
+          </label>
+        </div>
+      </details>
     </section>
 
-    <div class="time-display" id="timeDisplay">25:00</div>
-    <div class="status-banner" id="statusBanner" role="status" aria-live="polite"></div>
-
-    <div class="controls">
-      <button id="toggleBtn" class="primary">Start</button>
-      <button id="resetBtn">Reset</button>
-      <button id="skipBtn">Skip</button>
-    </div>
-
-    <details class="settings">
-      <summary>Customize durations &amp; behavior</summary>
-      <div class="settings-grid">
-        <label>
-          Focus (min)
-          <input type="number" id="focusInput" min="1" max="120" value="25" />
-        </label>
-        <label>
-          Short Break (min)
-          <input type="number" id="shortBreakInput" min="1" max="60" value="5" />
-        </label>
-        <label>
-          Long Break (min)
-          <input type="number" id="longBreakInput" min="1" max="90" value="15" />
-        </label>
+    <section class="analytics-card" aria-label="Session analytics">
+      <div class="analytics-header">
+        <h2>Session Analytics</h2>
+        <div class="analytics-actions">
+          <button id="exportCsvBtn" type="button" class="small-btn">Export CSV</button>
+          <button id="clearHistoryBtn" type="button" class="small-btn danger">Clear</button>
+        </div>
       </div>
-      <div class="toggles">
-        <label class="checkbox-row">
-          <input type="checkbox" id="autoCycleInput" checked />
-          Auto-switch modes &amp; start next session
-        </label>
-        <label class="checkbox-row">
-          <input type="checkbox" id="soundInput" checked />
-          Play completion chime
-        </label>
-        <label class="checkbox-row">
-          <input type="checkbox" id="notifyInput" checked />
-          Desktop notifications
-        </label>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Today Focus</span>
+          <strong class="stat-value" id="todayMinutesStat">0m</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Pomodoros Today</span>
+          <strong class="stat-value" id="todayCountStat">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Day Streak</span>
+          <strong class="stat-value" id="streakStat">0d</strong>
+        </div>
       </div>
-    </details>
+
+      <div class="chart-section">
+        <div class="chart-title-row">
+          <span>Last 7 Days (minutes)</span>
+          <span id="chartMaxLabel" class="muted">Max: 0m</span>
+        </div>
+        <div class="bar-chart" id="sevenDayChart" aria-label="7-day focus bar chart"></div>
+      </div>
+
+      <div class="log-section">
+        <h3>Recent Sessions</h3>
+        <ul class="session-list" id="sessionList"></ul>
+      </div>
+    </section>
   </main>
 
   <script src="app.js"></script>
