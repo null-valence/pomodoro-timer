@@ -1,4 +1,5 @@
 const STORAGE_KEY = "pomodoro_sessions_v1";
+const THEME_KEY = "pomodoro_theme_v1";
 
 const durations = {
   focus: 25 * 60,
@@ -21,6 +22,7 @@ const cycleBadge = document.getElementById("cycleBadge");
 const toggleBtn = document.getElementById("toggleBtn");
 const resetBtn = document.getElementById("resetBtn");
 const skipBtn = document.getElementById("skipBtn");
+const themeToggleBtn = document.getElementById("themeToggleBtn");
 const modeButtons = document.querySelectorAll(".mode-btn");
 
 const taskInput = document.getElementById("taskInput");
@@ -41,6 +43,30 @@ const sevenDayChart = document.getElementById("sevenDayChart");
 const sessionList = document.getElementById("sessionList");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+function applyTheme(theme) {
+  const resolved = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = resolved;
+  themeToggleBtn.textContent = resolved === "dark" ? "Light" : "Dark";
+  try {
+    localStorage.setItem(THEME_KEY, resolved);
+  } catch {
+    // Ignore storage restriction errors
+  }
+}
+
+function initTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") {
+      applyTheme(saved);
+      return;
+    }
+  } catch {
+    // Fall back to dark theme
+  }
+  applyTheme("dark");
+}
 
 function toLocalDayKey(dateObj) {
   const year = dateObj.getFullYear();
@@ -109,7 +135,6 @@ function computeStats() {
     }
   }
 
-  // Streak: count consecutive days with sessions starting from today or yesterday
   const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (!minutesByDay.has(toLocalDayKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
@@ -121,7 +146,6 @@ function computeStats() {
     cursor.setDate(cursor.getDate() - 1);
   }
 
-  // Last 7 days including today
   const last7Days = [];
   for (let offset = 6; offset >= 0; offset -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
@@ -455,6 +479,11 @@ skipBtn.addEventListener("click", () => {
   switchMode(nextMode);
 });
 
+themeToggleBtn.addEventListener("click", () => {
+  const current = document.documentElement.dataset.theme || "dark";
+  applyTheme(current === "dark" ? "light" : "dark");
+});
+
 modeButtons.forEach((btn) => {
   btn.addEventListener("click", () => switchMode(btn.dataset.mode));
 });
@@ -471,5 +500,24 @@ clearHistoryBtn.addEventListener("click", () => {
   renderAnalytics();
 });
 
+document.addEventListener("keydown", (e) => {
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") {
+    return;
+  }
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (isRunning) {
+      pauseTimer();
+    } else {
+      startTimer();
+    }
+  } else if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    resetTimer();
+  }
+});
+
+initTheme();
 render();
 renderAnalytics();

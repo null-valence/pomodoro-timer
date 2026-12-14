@@ -9,10 +9,15 @@
 <body>
   <main class="app-shell">
     <section class="timer-card" aria-label="Pomodoro timer">
-      <div class="modes" role="tablist" aria-label="Timer modes">
-        <button class="mode-btn active" data-mode="focus">Focus</button>
-        <button class="mode-btn" data-mode="shortBreak">Short Break</button>
-        <button class="mode-btn" data-mode="longBreak">Long Break</button>
+      <div class="top-bar">
+        <div class="modes" role="tablist" aria-label="Timer modes">
+          <button class="mode-btn active" data-mode="focus">Focus</button>
+          <button class="mode-btn" data-mode="shortBreak">Short Break</button>
+          <button class="mode-btn" data-mode="longBreak">Long Break</button>
+        </div>
+        <button id="themeToggleBtn" type="button" class="small-btn" aria-label="Toggle color theme">
+          Light
+        </button>
       </div>
 
       <section class="task-box" aria-label="Active task">
@@ -41,6 +46,8 @@
         <button id="resetBtn">Reset</button>
         <button id="skipBtn">Skip</button>
       </div>
+
+      <p class="shortcut-hint">Shortcuts: <kbd>Space</kbd> Start/Pause · <kbd>R</kbd> Reset</p>
 
       <details class="settings">
         <summary>Customize durations &amp; behavior</summary>
