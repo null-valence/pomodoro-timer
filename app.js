@@ -1,4 +1,4 @@
-const { Storage } = window.Pomodoro;
+const { Storage, Audio } = window.Pomodoro;
 
 let settings = Storage.loadSettings();
 
@@ -15,7 +15,6 @@ let endTimestamp = null;
 let intervalId = null;
 let isRunning = false;
 let completedFocusCount = 0;
-let audioCtx = null;
 let sessions = Storage.loadSessions();
 
 const timeDisplay = document.getElementById("timeDisplay");
@@ -279,40 +278,6 @@ function render() {
   });
 }
 
-function playChime() {
-  if (!soundInput.checked) return;
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    if (!audioCtx) {
-      audioCtx = new AudioContextClass();
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
-
-    const now = audioCtx.currentTime;
-    const notes = [523.25, 659.25, 783.99];
-    notes.forEach((freq, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.35);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + idx * 0.14);
-      osc.stop(now + idx * 0.14 + 0.36);
-    });
-  } catch {
-    // Ignore audio errors if blocked by browser policy
-  }
-}
-
 async function requestNotificationPermissionIfNeeded() {
   if (!notifyInput.checked) return;
   if (!("Notification" in window)) return;
@@ -354,7 +319,9 @@ function onTimerComplete() {
     recordCompletedFocus(taskLabel, category, modeDurationSeconds);
   }
 
-  playChime();
+  if (soundInput.checked) {
+    Audio.playChime();
+  }
 
   const summaryMsg =
     finishedMode === "focus"
