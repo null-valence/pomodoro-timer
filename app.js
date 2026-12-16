@@ -5,6 +5,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 let settings = Storage.loadSettings();
 let categories = Storage.loadCategories();
+let tasks = Storage.loadTasks();
 
 const durations = {
   focus: settings.durationsMinutes.focus * 60,
@@ -19,6 +20,7 @@ let endTimestamp = null;
 let intervalId = null;
 let isRunning = false;
 let completedFocusCount = 0;
+let activeTaskId = null;
 let isPreviewingAmbient = false;
 let sessions = Storage.loadSessions();
 
@@ -52,6 +54,13 @@ const notifyInput = document.getElementById("notifyInput");
 const newCategoryInput = document.getElementById("newCategoryInput");
 const addCategoryBtn = document.getElementById("addCategoryBtn");
 const categoryChips = document.getElementById("categoryChips");
+
+const taskAddForm = document.getElementById("taskAddForm");
+const newTaskTitleInput = document.getElementById("newTaskTitleInput");
+const newTaskCategorySelect = document.getElementById("newTaskCategorySelect");
+const newTaskEstInput = document.getElementById("newTaskEstInput");
+const clearDoneTasksBtn = document.getElementById("clearDoneTasksBtn");
+const taskQueueList = document.getElementById("taskQueueList");
 const ambientSelect = document.getElementById("ambientSelect");
 const ambientVolumeInput = document.getElementById("ambientVolumeInput");
 const ambientPreviewBtn = document.getElementById("ambientPreviewBtn");
@@ -87,6 +96,91 @@ function saveSessions() {
   }
 }
 
+function renderTasks() {
+  taskQueueList.innerHTML = "";
+  if (tasks.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty-log";
+    empty.textContent = "No queued tasks yet. Add one above to track pomodoros.";
+    taskQueueList.appendChild(empty);
+    return;
+  }
+
+  for (const task of tasks) {
+    const li = document.createElement("li");
+    li.className = "task-item";
+    if (task.done) li.classList.add("done");
+    if (task.id === activeTaskId) li.classList.add("active-task");
+
+    const left = document.createElement("div");
+    left.className = "task-item-left";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = task.done;
+    checkbox.setAttribute("aria-label", `Mark "${task.title}" complete`);
+    checkbox.addEventListener("change", () => {
+      task.done = checkbox.checked;
+      Storage.saveTasks(tasks);
+      renderTasks();
+    });
+
+    const info = document.createElement("div");
+    info.className = "task-item-info";
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "task-item-title";
+    titleEl.textContent = task.title;
+
+    const metaEl = document.createElement("span");
+    metaEl.className = "task-item-meta";
+    metaEl.textContent = `${task.category} · ${task.completedPomodoros}/${task.estPomodoros} pomodoros`;
+
+    info.appendChild(titleEl);
+    info.appendChild(metaEl);
+    left.appendChild(checkbox);
+    left.appendChild(info);
+
+    const actions = document.createElement("div");
+    actions.className = "task-item-actions";
+
+    const selectBtn = document.createElement("button");
+    selectBtn.type = "button";
+    selectBtn.className = "small-btn";
+    const isSelected = task.id === activeTaskId;
+    selectBtn.textContent = isSelected ? "Active" : "Focus";
+    selectBtn.disabled = isSelected;
+    selectBtn.addEventListener("click", () => {
+      activeTaskId = task.id;
+      taskInput.value = task.title;
+      categorySelect.value = categories.includes(task.category) ? task.category : "Other";
+      persistTimerState();
+      renderTasks();
+      setStatus(`Active task: ${task.title}`);
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "delete-btn";
+    delBtn.textContent = "×";
+    delBtn.title = "Delete task";
+    delBtn.setAttribute("aria-label", `Delete task "${task.title}"`);
+    delBtn.addEventListener("click", () => {
+      if (activeTaskId === task.id) activeTaskId = null;
+      tasks = tasks.filter((t) => t.id !== task.id);
+      Storage.saveTasks(tasks);
+      persistTimerState();
+      renderTasks();
+    });
+
+    actions.appendChild(selectBtn);
+    actions.appendChild(delBtn);
+    li.appendChild(left);
+    li.appendChild(actions);
+    taskQueueList.appendChild(li);
+  }
+}
+
 function recordCompletedFocus(taskLabel, category, durationSeconds, completedAtIso = null) {
   const session = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -95,6 +189,15 @@ function recordCompletedFocus(taskLabel, category, durationSeconds, completedAtI
     durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
     completedAt: completedAtIso || new Date().toISOString(),
   };
+  if (activeTaskId) {
+    const linkedTask = tasks.find((t) => t.id === activeTaskId);
+    if (linkedTask) {
+      session.taskId = linkedTask.id;
+      linkedTask.completedPomodoros += 1;
+      Storage.saveTasks(tasks);
+      renderTasks();
+    }
+  }
   sessions = [session, ...sessions];
   saveSessions();
   renderAnalytics();
@@ -108,6 +211,7 @@ function persistTimerState() {
     endTimestamp,
     isRunning,
     completedFocusCount,
+    activeTaskId,
     activeTaskText: taskInput.value,
     activeCategory: categorySelect.value,
   });
@@ -434,19 +538,23 @@ function switchMode(nextMode) {
 }
 
 function renderCategorySelects() {
-  const prev = categorySelect.value;
-  categorySelect.innerHTML = "";
-  for (const cat of categories) {
-    const opt = document.createElement("option");
-    opt.value = cat;
-    opt.textContent = cat;
-    categorySelect.appendChild(opt);
-  }
-  if (prev && categories.includes(prev)) {
-    categorySelect.value = prev;
-  } else if (categories.length > 0) {
-    categorySelect.value = categories[0];
-  }
+  const populate = (selectEl) => {
+    const prev = selectEl.value;
+    selectEl.innerHTML = "";
+    for (const cat of categories) {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      selectEl.appendChild(opt);
+    }
+    if (prev && categories.includes(prev)) {
+      selectEl.value = prev;
+    } else if (categories.length > 0) {
+      selectEl.value = categories[0];
+    }
+  };
+  populate(categorySelect);
+  populate(newTaskCategorySelect);
   renderCategoryChips();
 }
 
@@ -494,6 +602,7 @@ function addCategory(rawName) {
   Storage.saveCategories(categories);
   renderCategorySelects();
   categorySelect.value = trimmed;
+  newTaskCategorySelect.value = trimmed;
   newCategoryInput.value = "";
   persistTimerState();
   setStatus(`Added category "${trimmed}".`);
@@ -583,6 +692,12 @@ function restorePersistedTimerState() {
   taskInput.value = saved.activeTaskText || "";
   if (saved.activeCategory && categories.includes(saved.activeCategory)) {
     categorySelect.value = saved.activeCategory;
+  }
+
+  if (saved.activeTaskId && tasks.some((t) => t.id === saved.activeTaskId)) {
+    activeTaskId = saved.activeTaskId;
+  } else {
+    activeTaskId = null;
   }
 
   if (saved.isRunning && saved.endTimestamp) {
@@ -726,7 +841,54 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-taskInput.addEventListener("input", persistTimerState);
+taskInput.addEventListener("input", () => {
+  if (activeTaskId) {
+    const linked = tasks.find((t) => t.id === activeTaskId);
+    if (!linked || taskInput.value.trim() !== linked.title) {
+      activeTaskId = null;
+      renderTasks();
+    }
+  }
+  persistTimerState();
+});
+
+taskAddForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = newTaskTitleInput.value.trim().slice(0, 120);
+  if (!title) return;
+  const category = newTaskCategorySelect.value || "Other";
+  const estPomodoros = Storage.clampNumber(newTaskEstInput.value, 1, 20, 1);
+
+  tasks = [
+    ...tasks,
+    {
+      id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title,
+      category,
+      estPomodoros,
+      completedPomodoros: 0,
+      done: false,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+  Storage.saveTasks(tasks);
+  newTaskTitleInput.value = "";
+  newTaskEstInput.value = "1";
+  renderTasks();
+});
+
+clearDoneTasksBtn.addEventListener("click", () => {
+  const doneCount = tasks.filter((t) => t.done).length;
+  if (doneCount === 0) return;
+  tasks = tasks.filter((t) => !t.done);
+  if (activeTaskId && !tasks.some((t) => t.id === activeTaskId)) {
+    activeTaskId = null;
+    persistTimerState();
+  }
+  Storage.saveTasks(tasks);
+  renderTasks();
+  setStatus(`Cleared ${doneCount} completed task${doneCount === 1 ? "" : "s"}.`);
+});
 categorySelect.addEventListener("change", persistTimerState);
 
 openCategoryMgrBtn.addEventListener("click", () => {
@@ -755,5 +917,6 @@ renderCategorySelects();
 syncSettingsInputsFromState();
 restorePersistedTimerState();
 syncAmbientAudio();
+renderTasks();
 render();
 renderAnalytics();
