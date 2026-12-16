@@ -66,13 +66,20 @@
     const dt = new Date(item.completedAt);
     if (Number.isNaN(dt.getTime())) return null;
 
-    return {
+    const clean = {
       id: item.id,
       task: item.task.trim().slice(0, 120) || "Untitled session",
       category: item.category.trim().slice(0, 24) || "Other",
       durationMinutes: clampNumber(item.durationMinutes, 1, 480, 25),
       completedAt: dt.toISOString(),
     };
+    if (typeof item.taskId === "string" && item.taskId) {
+      clean.taskId = item.taskId;
+    }
+    if (item.source === "manual" || item.source === "timer") {
+      clean.source = item.source;
+    }
+    return clean;
   }
 
   function loadSessions() {

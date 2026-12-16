@@ -82,6 +82,12 @@ const sevenDayChart = document.getElementById("sevenDayChart");
 const scopeButtons = document.querySelectorAll(".scope-btn");
 const categoryStackedBar = document.getElementById("categoryStackedBar");
 const categoryBreakdownList = document.getElementById("categoryBreakdownList");
+const manualLogDetails = document.getElementById("manualLogDetails");
+const manualLogForm = document.getElementById("manualLogForm");
+const manualTaskInput = document.getElementById("manualTaskInput");
+const manualCategorySelect = document.getElementById("manualCategorySelect");
+const manualDurationInput = document.getElementById("manualDurationInput");
+const manualDateInput = document.getElementById("manualDateInput");
 const historyCountLabel = document.getElementById("historyCountLabel");
 const historySearchInput = document.getElementById("historySearchInput");
 const historyCategoryFilter = document.getElementById("historyCategoryFilter");
@@ -97,7 +103,15 @@ function applyTheme(theme) {
   Storage.saveTheme(resolved);
 }
 
+function formatLocalDatetimeInput(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
 function saveSessions() {
+  sessions.sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
   if (!Storage.saveSessions(sessions)) {
     setStatus("Warning: could not save session history to localStorage.");
   }
@@ -195,6 +209,7 @@ function recordCompletedFocus(taskLabel, category, durationSeconds, completedAtI
     category,
     durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
     completedAt: completedAtIso || new Date().toISOString(),
+    source: "timer",
   };
   if (activeTaskId) {
     const linkedTask = tasks.find((t) => t.id === activeTaskId);
@@ -313,9 +328,11 @@ function renderSessionHistory() {
       ? ""
       : dt.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
+    const sourceTag = s.source === "manual" ? " · Manual" : "";
+
     const metaEl = document.createElement("span");
     metaEl.className = "session-meta";
-    metaEl.textContent = `${s.category} · ${s.durationMinutes}m · ${timeStr}`;
+    metaEl.textContent = `${s.category} · ${s.durationMinutes}m · ${timeStr}${sourceTag}`;
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
@@ -614,6 +631,7 @@ function renderCategorySelects() {
   };
   populate(categorySelect, false);
   populate(newTaskCategorySelect, false);
+  populate(manualCategorySelect, false);
   populate(historyCategoryFilter, true);
   renderCategoryChips();
 }
@@ -877,6 +895,42 @@ scopeButtons.forEach((btn) => {
     breakdownScope = btn.dataset.scope;
     renderCategoryBreakdown();
   });
+});
+
+manualLogDetails.addEventListener("toggle", () => {
+  if (manualLogDetails.open && !manualDateInput.value) {
+    manualDateInput.value = formatLocalDatetimeInput(new Date());
+  }
+});
+
+manualLogForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const task = manualTaskInput.value.trim().slice(0, 120) || "Untitled session";
+  const category = manualCategorySelect.value || "Other";
+  const durationMinutes = Storage.clampNumber(manualDurationInput.value, 1, 480, 25);
+  const parsedDate = manualDateInput.value ? new Date(manualDateInput.value) : new Date();
+  const completedAt = Number.isNaN(parsedDate.getTime())
+    ? new Date().toISOString()
+    : parsedDate.toISOString();
+
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    task,
+    category,
+    durationMinutes,
+    completedAt,
+    source: "manual",
+  };
+
+  sessions = [entry, ...sessions];
+  saveSessions();
+  renderAnalytics();
+  renderCategorySelects();
+  manualTaskInput.value = "";
+  manualDurationInput.value = "25";
+  manualDateInput.value = "";
+  manualLogDetails.open = false;
+  setStatus(`Logged manual session: ${task} (${durationMinutes}m).`);
 });
 
 historySearchInput.addEventListener("input", () => {

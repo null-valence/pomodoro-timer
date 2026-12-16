@@ -245,6 +245,36 @@
         <ul class="breakdown-list" id="categoryBreakdownList"></ul>
       </div>
 
+      <details class="manual-log" id="manualLogDetails">
+        <summary>+ Log manual focus session</summary>
+        <form id="manualLogForm" class="manual-log-form">
+          <input
+            type="text"
+            id="manualTaskInput"
+            placeholder="Session description (e.g., Offline reading)"
+            maxlength="120"
+          />
+          <div class="manual-log-grid">
+            <select id="manualCategorySelect" aria-label="Manual session category"></select>
+            <input
+              type="number"
+              id="manualDurationInput"
+              min="1"
+              max="480"
+              value="25"
+              aria-label="Duration in minutes"
+              title="Duration in minutes"
+            />
+            <input
+              type="datetime-local"
+              id="manualDateInput"
+              aria-label="Session completion date and time"
+            />
+          </div>
+          <button type="submit" class="small-btn primary">Add Session</button>
+        </form>
+      </details>
+
       <div class="log-section">
         <div class="log-header-row">
           <h3>Session History</h3>
