@@ -29,12 +29,18 @@
           maxlength="120"
         />
         <div class="task-meta">
-          <select id="categorySelect" aria-label="Task category">
-            <option value="DSA">DSA</option>
-            <option value="Project">Project</option>
-            <option value="Coursework">Coursework</option>
-            <option value="Other">Other</option>
-          </select>
+          <div class="category-picker">
+            <select id="categorySelect" aria-label="Task category"></select>
+            <button
+              id="openCategoryMgrBtn"
+              type="button"
+              class="small-btn icon-btn"
+              title="Manage custom categories"
+              aria-label="Manage custom categories"
+            >
+              + Category
+            </button>
+          </div>
           <span class="cycle-badge" id="cycleBadge">Focus #1 of 4</span>
         </div>
       </section>
@@ -124,6 +130,19 @@
             <input type="checkbox" id="notifyInput" checked />
             Desktop notifications
           </label>
+        </div>
+        <div class="category-manager">
+          <span class="subsection-label">Custom Categories</span>
+          <div class="category-add-row">
+            <input
+              type="text"
+              id="newCategoryInput"
+              placeholder="New category name (e.g., Reading)"
+              maxlength="24"
+            />
+            <button id="addCategoryBtn" type="button" class="small-btn">Add</button>
+          </div>
+          <div class="category-chips" id="categoryChips"></div>
         </div>
       </details>
     </section>

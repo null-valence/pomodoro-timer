@@ -4,9 +4,12 @@
   const KEYS = {
     SESSIONS: "pomodoro_sessions_v1",
     THEME: "pomodoro_theme_v1",
+    CATEGORIES: "pomodoro_categories_v1",
     SETTINGS: "pomodoro_settings_v1",
     TIMER_STATE: "pomodoro_timer_state_v1",
   };
+
+  const DEFAULT_CATEGORIES = ["DSA", "Project", "Coursework", "Other"];
 
   const DEFAULT_SETTINGS = {
     durationsMinutes: {
@@ -131,6 +134,39 @@
     };
   }
 
+  function sanitizeCategories(rawList) {
+    const result = [];
+    const seen = new Set();
+    const list = Array.isArray(rawList) ? rawList : DEFAULT_CATEGORIES;
+    for (const item of list) {
+      if (typeof item !== "string") continue;
+      const trimmed = item.trim().slice(0, 24);
+      if (!trimmed) continue;
+      const lower = trimmed.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      result.push(trimmed);
+    }
+    if (!seen.has("other")) {
+      result.push("Other");
+    }
+    return result.length > 0 ? result : [...DEFAULT_CATEGORIES];
+  }
+
+  function loadCategories() {
+    try {
+      const raw = safeGetItem(KEYS.CATEGORIES);
+      if (!raw) return [...DEFAULT_CATEGORIES];
+      return sanitizeCategories(JSON.parse(raw));
+    } catch {
+      return [...DEFAULT_CATEGORIES];
+    }
+  }
+
+  function saveCategories(categories) {
+    return safeSetItem(KEYS.CATEGORIES, JSON.stringify(sanitizeCategories(categories)));
+  }
+
   function loadSettings() {
     try {
       const raw = safeGetItem(KEYS.SETTINGS);
@@ -178,12 +214,16 @@
 
   Pomodoro.Storage = {
     KEYS,
+    DEFAULT_CATEGORIES,
     DEFAULT_SETTINGS,
     clampNumber,
     sanitizeSession,
+    sanitizeCategories,
     sanitizeSettings,
     loadSessions,
     saveSessions,
+    loadCategories,
+    saveCategories,
     loadSettings,
     saveSettings,
     loadTimerState,

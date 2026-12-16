@@ -4,6 +4,7 @@ const RING_RADIUS = 96;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 let settings = Storage.loadSettings();
+let categories = Storage.loadCategories();
 
 const durations = {
   focus: settings.durationsMinutes.focus * 60,
@@ -38,6 +39,7 @@ const modeButtons = document.querySelectorAll(".mode-btn");
 
 const taskInput = document.getElementById("taskInput");
 const categorySelect = document.getElementById("categorySelect");
+const openCategoryMgrBtn = document.getElementById("openCategoryMgrBtn");
 
 const settingsDetails = document.getElementById("settingsDetails");
 const presetButtons = document.querySelectorAll(".preset-btn");
@@ -47,6 +49,9 @@ const longBreakInput = document.getElementById("longBreakInput");
 const autoCycleInput = document.getElementById("autoCycleInput");
 const soundInput = document.getElementById("soundInput");
 const notifyInput = document.getElementById("notifyInput");
+const newCategoryInput = document.getElementById("newCategoryInput");
+const addCategoryBtn = document.getElementById("addCategoryBtn");
+const categoryChips = document.getElementById("categoryChips");
 const ambientSelect = document.getElementById("ambientSelect");
 const ambientVolumeInput = document.getElementById("ambientVolumeInput");
 const ambientPreviewBtn = document.getElementById("ambientPreviewBtn");
@@ -428,6 +433,72 @@ function switchMode(nextMode) {
   persistTimerState();
 }
 
+function renderCategorySelects() {
+  const prev = categorySelect.value;
+  categorySelect.innerHTML = "";
+  for (const cat of categories) {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    categorySelect.appendChild(opt);
+  }
+  if (prev && categories.includes(prev)) {
+    categorySelect.value = prev;
+  } else if (categories.length > 0) {
+    categorySelect.value = categories[0];
+  }
+  renderCategoryChips();
+}
+
+function renderCategoryChips() {
+  categoryChips.innerHTML = "";
+  for (const cat of categories) {
+    const chip = document.createElement("span");
+    chip.className = "category-chip";
+
+    const label = document.createElement("span");
+    label.textContent = cat;
+    chip.appendChild(label);
+
+    if (cat.toLowerCase() !== "other") {
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "chip-remove-btn";
+      removeBtn.textContent = "×";
+      removeBtn.title = `Remove ${cat}`;
+      removeBtn.setAttribute("aria-label", `Remove category ${cat}`);
+      removeBtn.addEventListener("click", () => {
+        categories = categories.filter((c) => c !== cat);
+        Storage.saveCategories(categories);
+        renderCategorySelects();
+        persistTimerState();
+        setStatus(`Removed category "${cat}".`);
+      });
+      chip.appendChild(removeBtn);
+    }
+    categoryChips.appendChild(chip);
+  }
+}
+
+function addCategory(rawName) {
+  const trimmed = rawName.trim().slice(0, 24);
+  if (!trimmed) {
+    setStatus("Enter a category name first.");
+    return;
+  }
+  if (categories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+    setStatus(`Category "${trimmed}" already exists.`);
+    return;
+  }
+  categories = [...categories, trimmed];
+  Storage.saveCategories(categories);
+  renderCategorySelects();
+  categorySelect.value = trimmed;
+  newCategoryInput.value = "";
+  persistTimerState();
+  setStatus(`Added category "${trimmed}".`);
+}
+
 function syncSettingsInputsFromState() {
   focusInput.value = String(settings.durationsMinutes.focus);
   shortBreakInput.value = String(settings.durationsMinutes.shortBreak);
@@ -510,7 +581,7 @@ function restorePersistedTimerState() {
   currentMode = saved.currentMode;
   modeDurationSeconds = saved.modeDurationSeconds;
   taskInput.value = saved.activeTaskText || "";
-  if (saved.activeCategory) {
+  if (saved.activeCategory && categories.includes(saved.activeCategory)) {
     categorySelect.value = saved.activeCategory;
   }
 
@@ -658,6 +729,19 @@ document.addEventListener("keydown", (e) => {
 taskInput.addEventListener("input", persistTimerState);
 categorySelect.addEventListener("change", persistTimerState);
 
+openCategoryMgrBtn.addEventListener("click", () => {
+  settingsDetails.open = true;
+  newCategoryInput.focus();
+});
+
+addCategoryBtn.addEventListener("click", () => addCategory(newCategoryInput.value));
+newCategoryInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    addCategory(newCategoryInput.value);
+  }
+});
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && isRunning) {
     tick();
@@ -667,6 +751,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("beforeunload", persistTimerState);
 
 applyTheme(Storage.loadTheme());
+renderCategorySelects();
 syncSettingsInputsFromState();
 restorePersistedTimerState();
 syncAmbientAudio();
