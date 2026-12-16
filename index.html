@@ -232,6 +232,19 @@
         <div class="bar-chart" id="sevenDayChart" aria-label="7-day focus bar chart"></div>
       </div>
 
+      <div class="breakdown-section">
+        <div class="breakdown-header">
+          <span>Category Breakdown</span>
+          <div class="scope-tabs" role="group" aria-label="Category breakdown time range">
+            <button type="button" class="scope-btn" data-scope="today">Today</button>
+            <button type="button" class="scope-btn active" data-scope="7d">7d</button>
+            <button type="button" class="scope-btn" data-scope="all">All</button>
+          </div>
+        </div>
+        <div class="stacked-bar" id="categoryStackedBar" aria-hidden="true"></div>
+        <ul class="breakdown-list" id="categoryBreakdownList"></ul>
+      </div>
+
       <div class="log-section">
         <h3>Recent Sessions</h3>
         <ul class="session-list" id="sessionList"></ul>

@@ -21,6 +21,7 @@ let intervalId = null;
 let isRunning = false;
 let completedFocusCount = 0;
 let activeTaskId = null;
+let breakdownScope = "7d";
 let isPreviewingAmbient = false;
 let sessions = Storage.loadSessions();
 
@@ -76,6 +77,9 @@ const todayCountStat = document.getElementById("todayCountStat");
 const streakStat = document.getElementById("streakStat");
 const chartMaxLabel = document.getElementById("chartMaxLabel");
 const sevenDayChart = document.getElementById("sevenDayChart");
+const scopeButtons = document.querySelectorAll(".scope-btn");
+const categoryStackedBar = document.getElementById("categoryStackedBar");
+const categoryBreakdownList = document.getElementById("categoryBreakdownList");
 const sessionList = document.getElementById("sessionList");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
@@ -258,6 +262,8 @@ function renderAnalytics() {
     sevenDayChart.appendChild(col);
   }
 
+  renderCategoryBreakdown();
+
   sessionList.innerHTML = "";
   if (sessions.length === 0) {
     const empty = document.createElement("li");
@@ -302,6 +308,60 @@ function renderAnalytics() {
     item.appendChild(info);
     item.appendChild(delBtn);
     sessionList.appendChild(item);
+  }
+}
+
+function renderCategoryBreakdown() {
+  const { totalMinutes, items } = Analytics.computeCategoryBreakdown(sessions, breakdownScope);
+  categoryStackedBar.innerHTML = "";
+  categoryBreakdownList.innerHTML = "";
+
+  scopeButtons.forEach((btn) => {
+    const active = btn.dataset.scope === breakdownScope;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+
+  if (items.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty-log";
+    empty.textContent = "No sessions in this range yet.";
+    categoryBreakdownList.appendChild(empty);
+    return;
+  }
+
+  for (const entry of items) {
+    const seg = document.createElement("div");
+    seg.className = "stacked-seg";
+    seg.style.width = `${totalMinutes > 0 ? (entry.minutes / totalMinutes) * 100 : 0}%`;
+    seg.style.background = entry.color;
+    seg.title = `${entry.category}: ${entry.minutes}m (${entry.percent}%)`;
+    categoryStackedBar.appendChild(seg);
+
+    const li = document.createElement("li");
+    li.className = "breakdown-item";
+
+    const left = document.createElement("div");
+    left.className = "breakdown-left";
+
+    const dot = document.createElement("span");
+    dot.className = "color-dot";
+    dot.style.background = entry.color;
+
+    const cat = document.createElement("span");
+    cat.className = "breakdown-cat";
+    cat.textContent = entry.category;
+
+    left.appendChild(dot);
+    left.appendChild(cat);
+
+    const val = document.createElement("span");
+    val.className = "breakdown-val";
+    val.textContent = `${entry.minutes}m (${entry.percent}%)`;
+
+    li.appendChild(left);
+    li.appendChild(val);
+    categoryBreakdownList.appendChild(li);
   }
 }
 
@@ -764,6 +824,13 @@ ambientPreviewBtn.addEventListener("click", () => {
   if (settings.ambientSound === "off") return;
   isPreviewingAmbient = !isPreviewingAmbient;
   syncAmbientAudio();
+});
+
+scopeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    breakdownScope = btn.dataset.scope;
+    renderCategoryBreakdown();
+  });
 });
 
 exportCsvBtn.addEventListener("click", exportSessionsCsv);
