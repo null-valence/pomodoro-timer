@@ -1,5 +1,4 @@
-const STORAGE_KEY = "pomodoro_sessions_v1";
-const THEME_KEY = "pomodoro_theme_v1";
+const { Storage } = window.Pomodoro;
 
 const durations = {
   focus: 25 * 60,
@@ -14,7 +13,7 @@ let intervalId = null;
 let isRunning = false;
 let completedFocusCount = 0;
 let audioCtx = null;
-let sessions = loadSessions();
+let sessions = Storage.loadSessions();
 
 const timeDisplay = document.getElementById("timeDisplay");
 const statusBanner = document.getElementById("statusBanner");
@@ -48,24 +47,7 @@ function applyTheme(theme) {
   const resolved = theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = resolved;
   themeToggleBtn.textContent = resolved === "dark" ? "Light" : "Dark";
-  try {
-    localStorage.setItem(THEME_KEY, resolved);
-  } catch {
-    // Ignore storage restriction errors
-  }
-}
-
-function initTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "light" || saved === "dark") {
-      applyTheme(saved);
-      return;
-    }
-  } catch {
-    // Fall back to dark theme
-  }
-  applyTheme("dark");
+  Storage.saveTheme(resolved);
 }
 
 function toLocalDayKey(dateObj) {
@@ -75,30 +57,8 @@ function toLocalDayKey(dateObj) {
   return `${year}-${month}-${day}`;
 }
 
-function loadSessions() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item) =>
-        item &&
-        typeof item.id === "string" &&
-        typeof item.task === "string" &&
-        typeof item.category === "string" &&
-        typeof item.durationMinutes === "number" &&
-        typeof item.completedAt === "string"
-    );
-  } catch {
-    return [];
-  }
-}
-
 function saveSessions() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-  } catch {
+  if (!Storage.saveSessions(sessions)) {
     setStatus("Warning: could not save session history to localStorage.");
   }
 }
@@ -518,6 +478,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-initTheme();
+applyTheme(Storage.loadTheme());
 render();
 renderAnalytics();
