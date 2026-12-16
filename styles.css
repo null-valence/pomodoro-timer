@@ -17,6 +17,7 @@
   --status-text: #86efac;
   --danger-border: #ef4444;
   --danger-text: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.14);
   --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -39,6 +40,7 @@
   --status-text: #15803d;
   --danger-border: #dc2626;
   --danger-text: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
   --card-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
 }
 
@@ -275,6 +277,32 @@ button.primary {
 button.danger {
   border-color: var(--danger-border);
   color: var(--danger-text);
+}
+
+button.danger-solid {
+  background: var(--danger-border);
+  border-color: var(--danger-border);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.confirm-bar {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--danger-text);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.4rem;
 }
 
 .shortcut-hint {

@@ -95,6 +95,10 @@ const sessionList = document.getElementById("sessionList");
 const toggleShowAllBtn = document.getElementById("toggleShowAllBtn");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const clearConfirmBar = document.getElementById("clearConfirmBar");
+const clearConfirmText = document.getElementById("clearConfirmText");
+const confirmClearBtn = document.getElementById("confirmClearBtn");
+const cancelClearBtn = document.getElementById("cancelClearBtn");
 
 function applyTheme(theme) {
   const resolved = theme === "light" ? "light" : "dark";
@@ -281,6 +285,10 @@ function renderAnalytics() {
     col.appendChild(track);
     col.appendChild(label);
     sevenDayChart.appendChild(col);
+  }
+
+  if (sessions.length === 0) {
+    clearConfirmBar.hidden = true;
   }
 
   renderCategoryBreakdown();
@@ -893,7 +901,11 @@ ambientPreviewBtn.addEventListener("click", () => {
 scopeButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     breakdownScope = btn.dataset.scope;
-    renderCategoryBreakdown();
+    if (sessions.length === 0) {
+    clearConfirmBar.hidden = true;
+  }
+
+  renderCategoryBreakdown();
   });
 });
 
@@ -951,12 +963,35 @@ toggleShowAllBtn.addEventListener("click", () => {
 exportCsvBtn.addEventListener("click", exportSessionsCsv);
 
 clearHistoryBtn.addEventListener("click", () => {
+  if (sessions.length === 0) {
+    setStatus("No session history to clear.");
+    return;
+  }
+  clearConfirmText.textContent = `Clear all ${sessions.length} saved session${
+    sessions.length === 1 ? "" : "s"
+  }? This cannot be undone.`;
+  clearConfirmBar.hidden = false;
+  cancelClearBtn.focus();
+});
+
+confirmClearBtn.addEventListener("click", () => {
   sessions = [];
+  clearConfirmBar.hidden = true;
   saveSessions();
   renderAnalytics();
+  renderCategorySelects();
+  setStatus("Session history cleared.");
+});
+
+cancelClearBtn.addEventListener("click", () => {
+  clearConfirmBar.hidden = true;
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !clearConfirmBar.hidden) {
+    clearConfirmBar.hidden = true;
+    return;
+  }
   const target = e.target;
   const tag = target?.tagName;
   if (
