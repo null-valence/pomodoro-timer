@@ -39,6 +39,8 @@ const modeButtons = document.querySelectorAll(".mode-btn");
 const taskInput = document.getElementById("taskInput");
 const categorySelect = document.getElementById("categorySelect");
 
+const settingsDetails = document.getElementById("settingsDetails");
+const presetButtons = document.querySelectorAll(".preset-btn");
 const focusInput = document.getElementById("focusInput");
 const shortBreakInput = document.getElementById("shortBreakInput");
 const longBreakInput = document.getElementById("longBreakInput");
@@ -439,7 +441,23 @@ function syncSettingsInputsFromState() {
   durations.focus = settings.durationsMinutes.focus * 60;
   durations.shortBreak = settings.durationsMinutes.shortBreak * 60;
   durations.longBreak = settings.durationsMinutes.longBreak * 60;
+  updatePresetButtonsUI();
   syncAmbientAudio();
+}
+
+function updatePresetButtonsUI() {
+  const f = settings.durationsMinutes.focus;
+  const s = settings.durationsMinutes.shortBreak;
+  const l = settings.durationsMinutes.longBreak;
+
+  presetButtons.forEach((btn) => {
+    const matches =
+      Number(btn.dataset.focus) === f &&
+      Number(btn.dataset.short) === s &&
+      Number(btn.dataset.long) === l;
+    btn.classList.toggle("active", matches);
+    btn.setAttribute("aria-pressed", String(matches));
+  });
 }
 
 function syncAmbientAudio() {
@@ -555,6 +573,12 @@ modeButtons.forEach((btn) => {
   btn.addEventListener("click", () => switchMode(btn.dataset.mode));
 });
 
+presetButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyDurationSettings(btn.dataset.focus, btn.dataset.short, btn.dataset.long);
+  });
+});
+
 [focusInput, shortBreakInput, longBreakInput].forEach((input) => {
   input.addEventListener("change", () => {
     applyDurationSettings(focusInput.value, shortBreakInput.value, longBreakInput.value);
@@ -603,8 +627,16 @@ clearHistoryBtn.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-  const tag = e.target?.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") {
+  const target = e.target;
+  const tag = target?.tagName;
+  if (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    tag === "BUTTON" ||
+    tag === "SUMMARY" ||
+    target?.isContentEditable
+  ) {
     return;
   }
   if (e.code === "Space") {
@@ -617,6 +649,9 @@ document.addEventListener("keydown", (e) => {
   } else if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     resetTimer();
+  } else if (e.code === "KeyS" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    switchMode(getNextModeAfter(currentMode));
   }
 });
 

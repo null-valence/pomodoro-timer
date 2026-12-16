@@ -56,7 +56,9 @@
         <button id="skipBtn">Skip</button>
       </div>
 
-      <p class="shortcut-hint">Shortcuts: <kbd>Space</kbd> Start/Pause · <kbd>R</kbd> Reset</p>
+      <p class="shortcut-hint">
+        Shortcuts: <kbd>Space</kbd> Start/Pause · <kbd>R</kbd> Reset · <kbd>S</kbd> Skip
+      </p>
 
       <div class="ambient-bar" aria-label="Ambient focus sound">
         <label for="ambientSelect" class="ambient-label">Ambient</label>
@@ -78,8 +80,22 @@
         <button id="ambientPreviewBtn" type="button" class="small-btn">Preview</button>
       </div>
 
-      <details class="settings">
+      <details class="settings" id="settingsDetails">
         <summary>Customize durations &amp; behavior</summary>
+        <div class="preset-section">
+          <span class="subsection-label">Quick Presets</span>
+          <div class="preset-row">
+            <button type="button" class="small-btn preset-btn" data-focus="25" data-short="5" data-long="15">
+              Classic 25/5/15
+            </button>
+            <button type="button" class="small-btn preset-btn" data-focus="50" data-short="10" data-long="20">
+              Deep 50/10/20
+            </button>
+            <button type="button" class="small-btn preset-btn" data-focus="15" data-short="3" data-long="10">
+              Sprint 15/3/10
+            </button>
+          </div>
+        </div>
         <div class="settings-grid">
           <label>
             Focus (min)
