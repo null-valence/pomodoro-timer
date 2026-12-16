@@ -10,176 +10,199 @@
   <main class="app-shell">
     <div class="left-column">
       <section class="timer-card" id="timerCard" data-mode="focus" aria-label="Pomodoro timer">
-      <div class="top-bar">
-        <div class="modes" role="tablist" aria-label="Timer modes">
-          <button class="mode-btn active" data-mode="focus">Focus</button>
-          <button class="mode-btn" data-mode="shortBreak">Short Break</button>
-          <button class="mode-btn" data-mode="longBreak">Long Break</button>
-        </div>
-        <button id="themeToggleBtn" type="button" class="small-btn" aria-label="Toggle color theme">
-          Light
-        </button>
-      </div>
-
-      <section class="task-box" aria-label="Active task">
-        <input
-          type="text"
-          id="taskInput"
-          placeholder="What are you working on? (e.g., Graph BFS/DFS)"
-          maxlength="120"
-        />
-        <div class="task-meta">
-          <div class="category-picker">
-            <select id="categorySelect" aria-label="Task category"></select>
-            <button
-              id="openCategoryMgrBtn"
-              type="button"
-              class="small-btn icon-btn"
-              title="Manage custom categories"
-              aria-label="Manage custom categories"
-            >
-              + Category
-            </button>
+        <div class="top-bar">
+          <div class="modes" role="tablist" aria-label="Timer modes">
+            <button class="mode-btn active" data-mode="focus">Focus</button>
+            <button class="mode-btn" data-mode="shortBreak">Short Break</button>
+            <button class="mode-btn" data-mode="longBreak">Long Break</button>
           </div>
-          <span class="cycle-badge" id="cycleBadge">Focus #1 of 4</span>
+          <button id="themeToggleBtn" type="button" class="small-btn" aria-label="Toggle color theme">
+            Light
+          </button>
         </div>
+
+        <section class="task-box" aria-label="Active task">
+          <input
+            type="text"
+            id="taskInput"
+            placeholder="What are you working on? (e.g., Graph BFS/DFS)"
+            maxlength="120"
+          />
+          <div class="task-meta">
+            <div class="category-picker">
+              <select id="categorySelect" aria-label="Task category"></select>
+              <button
+                id="openCategoryMgrBtn"
+                type="button"
+                class="small-btn icon-btn"
+                title="Manage custom categories"
+                aria-label="Manage custom categories"
+              >
+                + Category
+              </button>
+            </div>
+            <span class="cycle-badge" id="cycleBadge">Focus #1 of 4</span>
+          </div>
+        </section>
+
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="ring-track" cx="110" cy="110" r="96" />
+            <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="96" />
+          </svg>
+          <div class="timer-ring-center">
+            <span class="mode-pill" id="modePill">FOCUS</span>
+            <div class="time-display" id="timeDisplay">25:00</div>
+          </div>
+        </div>
+
+        <div class="status-banner" id="statusBanner" role="status" aria-live="polite"></div>
+
+        <div class="controls">
+          <button id="toggleBtn" class="primary">Start</button>
+          <button id="resetBtn">Reset</button>
+          <button id="skipBtn">Skip</button>
+        </div>
+
+        <p class="shortcut-hint">
+          Shortcuts: <kbd>Space</kbd> Start/Pause · <kbd>R</kbd> Reset · <kbd>S</kbd> Skip
+        </p>
+
+        <div class="ambient-bar" aria-label="Ambient focus sound">
+          <label for="ambientSelect" class="ambient-label">Ambient</label>
+          <select id="ambientSelect" aria-label="Ambient sound type">
+            <option value="off">Off</option>
+            <option value="brown">Brown Noise</option>
+            <option value="white">White Noise</option>
+            <option value="rain">Rain</option>
+          </select>
+          <input
+            type="range"
+            id="ambientVolumeInput"
+            min="0"
+            max="100"
+            value="35"
+            aria-label="Ambient volume"
+            title="Ambient volume"
+          />
+          <button id="ambientPreviewBtn" type="button" class="small-btn">Preview</button>
+        </div>
+
+        <details class="settings" id="settingsDetails">
+          <summary>Customize durations, goals &amp; categories</summary>
+
+          <div class="preset-section">
+            <span class="subsection-label">Quick Presets</span>
+            <div class="preset-row">
+              <button
+                type="button"
+                class="small-btn preset-btn"
+                data-focus="25"
+                data-short="5"
+                data-long="15"
+              >
+                Classic 25/5/15
+              </button>
+              <button
+                type="button"
+                class="small-btn preset-btn"
+                data-focus="50"
+                data-short="10"
+                data-long="20"
+              >
+                Deep 50/10/20
+              </button>
+              <button
+                type="button"
+                class="small-btn preset-btn"
+                data-focus="15"
+                data-short="3"
+                data-long="10"
+              >
+                Sprint 15/3/10
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <label>
+              Focus (min)
+              <input type="number" id="focusInput" min="1" max="120" value="25" />
+            </label>
+            <label>
+              Short Break (min)
+              <input type="number" id="shortBreakInput" min="1" max="60" value="5" />
+            </label>
+            <label>
+              Long Break (min)
+              <input type="number" id="longBreakInput" min="1" max="90" value="15" />
+            </label>
+            <label>
+              Daily Goal (min)
+              <input type="number" id="dailyGoalInput" min="15" max="720" step="5" value="120" />
+            </label>
+          </div>
+
+          <div class="toggles">
+            <label class="checkbox-row">
+              <input type="checkbox" id="autoCycleInput" checked />
+              Auto-switch modes &amp; start next session
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="soundInput" checked />
+              Play completion chime
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="notifyInput" checked />
+              Desktop notifications
+            </label>
+          </div>
+
+          <div class="category-manager">
+            <span class="subsection-label">Custom Categories</span>
+            <div class="category-add-row">
+              <input
+                type="text"
+                id="newCategoryInput"
+                placeholder="New category name (e.g., Reading)"
+                maxlength="24"
+              />
+              <button id="addCategoryBtn" type="button" class="small-btn">Add</button>
+            </div>
+            <div class="category-chips" id="categoryChips"></div>
+          </div>
+        </details>
       </section>
 
-      <div class="timer-ring-wrap">
-        <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
-          <circle class="ring-track" cx="110" cy="110" r="96" />
-          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="96" />
-        </svg>
-        <div class="timer-ring-center">
-          <span class="mode-pill" id="modePill">FOCUS</span>
-          <div class="time-display" id="timeDisplay">25:00</div>
+      <section class="tasks-card" aria-label="Task queue">
+        <div class="tasks-header">
+          <h2>Task Queue</h2>
+          <button id="clearDoneTasksBtn" type="button" class="small-btn">Clear Done</button>
         </div>
-      </div>
-      <div class="status-banner" id="statusBanner" role="status" aria-live="polite"></div>
 
-      <div class="controls">
-        <button id="toggleBtn" class="primary">Start</button>
-        <button id="resetBtn">Reset</button>
-        <button id="skipBtn">Skip</button>
-      </div>
+        <form class="task-add-form" id="taskAddForm">
+          <input
+            type="text"
+            id="newTaskTitleInput"
+            placeholder="Add a task to focus on..."
+            maxlength="120"
+            required
+          />
+          <select id="newTaskCategorySelect" aria-label="New task category"></select>
+          <input
+            type="number"
+            id="newTaskEstInput"
+            min="1"
+            max="20"
+            value="1"
+            aria-label="Estimated pomodoros"
+            title="Estimated pomodoros"
+          />
+          <button type="submit" class="small-btn primary">Add</button>
+        </form>
 
-      <p class="shortcut-hint">
-        Shortcuts: <kbd>Space</kbd> Start/Pause · <kbd>R</kbd> Reset · <kbd>S</kbd> Skip
-      </p>
-
-      <div class="ambient-bar" aria-label="Ambient focus sound">
-        <label for="ambientSelect" class="ambient-label">Ambient</label>
-        <select id="ambientSelect" aria-label="Ambient sound type">
-          <option value="off">Off</option>
-          <option value="brown">Brown Noise</option>
-          <option value="white">White Noise</option>
-          <option value="rain">Rain</option>
-        </select>
-        <input
-          type="range"
-          id="ambientVolumeInput"
-          min="0"
-          max="100"
-          value="35"
-          aria-label="Ambient volume"
-          title="Ambient volume"
-        />
-        <button id="ambientPreviewBtn" type="button" class="small-btn">Preview</button>
-      </div>
-
-      <details class="settings" id="settingsDetails">
-        <summary>Customize durations &amp; behavior</summary>
-        <div class="preset-section">
-          <span class="subsection-label">Quick Presets</span>
-          <div class="preset-row">
-            <button type="button" class="small-btn preset-btn" data-focus="25" data-short="5" data-long="15">
-              Classic 25/5/15
-            </button>
-            <button type="button" class="small-btn preset-btn" data-focus="50" data-short="10" data-long="20">
-              Deep 50/10/20
-            </button>
-            <button type="button" class="small-btn preset-btn" data-focus="15" data-short="3" data-long="10">
-              Sprint 15/3/10
-            </button>
-          </div>
-        </div>
-        <div class="settings-grid">
-          <label>
-            Focus (min)
-            <input type="number" id="focusInput" min="1" max="120" value="25" />
-          </label>
-          <label>
-            Short Break (min)
-            <input type="number" id="shortBreakInput" min="1" max="60" value="5" />
-          </label>
-          <label>
-            Long Break (min)
-            <input type="number" id="longBreakInput" min="1" max="90" value="15" />
-          </label>
-          <label>
-            Daily Goal (min)
-            <input type="number" id="dailyGoalInput" min="15" max="720" step="5" value="120" />
-          </label>
-        </div>
-        <div class="toggles">
-          <label class="checkbox-row">
-            <input type="checkbox" id="autoCycleInput" checked />
-            Auto-switch modes &amp; start next session
-          </label>
-          <label class="checkbox-row">
-            <input type="checkbox" id="soundInput" checked />
-            Play completion chime
-          </label>
-          <label class="checkbox-row">
-            <input type="checkbox" id="notifyInput" checked />
-            Desktop notifications
-          </label>
-        </div>
-        <div class="category-manager">
-          <span class="subsection-label">Custom Categories</span>
-          <div class="category-add-row">
-            <input
-              type="text"
-              id="newCategoryInput"
-              placeholder="New category name (e.g., Reading)"
-              maxlength="24"
-            />
-            <button id="addCategoryBtn" type="button" class="small-btn">Add</button>
-          </div>
-          <div class="category-chips" id="categoryChips"></div>
-        </div>
-      </details>
-    </section>
-
-    <section class="tasks-card" aria-label="Task queue">
-      <div class="tasks-header">
-        <h2>Task Queue</h2>
-        <button id="clearDoneTasksBtn" type="button" class="small-btn">Clear Done</button>
-      </div>
-
-      <form class="task-add-form" id="taskAddForm">
-        <input
-          type="text"
-          id="newTaskTitleInput"
-          placeholder="Add a task to focus on..."
-          maxlength="120"
-          required
-        />
-        <select id="newTaskCategorySelect" aria-label="New task category"></select>
-        <input
-          type="number"
-          id="newTaskEstInput"
-          min="1"
-          max="20"
-          value="1"
-          aria-label="Estimated pomodoros"
-          title="Estimated pomodoros"
-        />
-        <button type="submit" class="small-btn primary">Add</button>
-      </form>
-
-      <ul class="task-queue-list" id="taskQueueList"></ul>
-    </section>
+        <ul class="task-queue-list" id="taskQueueList"></ul>
+      </section>
     </div>
 
     <section class="analytics-card" aria-label="Session analytics">
