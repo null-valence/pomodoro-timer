@@ -1,9 +1,11 @@
 const { Storage } = window.Pomodoro;
 
+let settings = Storage.loadSettings();
+
 const durations = {
-  focus: 25 * 60,
-  shortBreak: 5 * 60,
-  longBreak: 15 * 60,
+  focus: settings.durationsMinutes.focus * 60,
+  shortBreak: settings.durationsMinutes.shortBreak * 60,
+  longBreak: settings.durationsMinutes.longBreak * 60,
 };
 
 let currentMode = "focus";
@@ -409,14 +411,27 @@ function switchMode(nextMode) {
   render();
 }
 
-function syncDurationsFromInputs() {
-  const f = Math.max(1, Math.min(120, Number(focusInput.value) || 25));
-  const s = Math.max(1, Math.min(60, Number(shortBreakInput.value) || 5));
-  const l = Math.max(1, Math.min(90, Number(longBreakInput.value) || 15));
+function syncSettingsInputsFromState() {
+  focusInput.value = String(settings.durationsMinutes.focus);
+  shortBreakInput.value = String(settings.durationsMinutes.shortBreak);
+  longBreakInput.value = String(settings.durationsMinutes.longBreak);
+  autoCycleInput.checked = settings.autoCycle;
+  soundInput.checked = settings.sound;
+  notifyInput.checked = settings.notify;
 
-  durations.focus = f * 60;
-  durations.shortBreak = s * 60;
-  durations.longBreak = l * 60;
+  durations.focus = settings.durationsMinutes.focus * 60;
+  durations.shortBreak = settings.durationsMinutes.shortBreak * 60;
+  durations.longBreak = settings.durationsMinutes.longBreak * 60;
+}
+
+function applyDurationSettings(fMin, sMin, lMin) {
+  settings.durationsMinutes = {
+    focus: Storage.clampNumber(fMin, 1, 120, 25),
+    shortBreak: Storage.clampNumber(sMin, 1, 60, 5),
+    longBreak: Storage.clampNumber(lMin, 1, 90, 15),
+  };
+  Storage.saveSettings(settings);
+  syncSettingsInputsFromState();
 
   if (!isRunning) {
     remainingSeconds = durations[currentMode];
@@ -449,7 +464,24 @@ modeButtons.forEach((btn) => {
 });
 
 [focusInput, shortBreakInput, longBreakInput].forEach((input) => {
-  input.addEventListener("change", syncDurationsFromInputs);
+  input.addEventListener("change", () => {
+    applyDurationSettings(focusInput.value, shortBreakInput.value, longBreakInput.value);
+  });
+});
+
+autoCycleInput.addEventListener("change", () => {
+  settings.autoCycle = autoCycleInput.checked;
+  Storage.saveSettings(settings);
+});
+
+soundInput.addEventListener("change", () => {
+  settings.sound = soundInput.checked;
+  Storage.saveSettings(settings);
+});
+
+notifyInput.addEventListener("change", () => {
+  settings.notify = notifyInput.checked;
+  Storage.saveSettings(settings);
 });
 
 exportCsvBtn.addEventListener("click", exportSessionsCsv);
@@ -479,5 +511,6 @@ document.addEventListener("keydown", (e) => {
 });
 
 applyTheme(Storage.loadTheme());
+syncSettingsInputsFromState();
 render();
 renderAnalytics();

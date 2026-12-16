@@ -4,6 +4,18 @@
   const KEYS = {
     SESSIONS: "pomodoro_sessions_v1",
     THEME: "pomodoro_theme_v1",
+    SETTINGS: "pomodoro_settings_v1",
+  };
+
+  const DEFAULT_SETTINGS = {
+    durationsMinutes: {
+      focus: 25,
+      shortBreak: 5,
+      longBreak: 15,
+    },
+    autoCycle: true,
+    sound: true,
+    notify: true,
   };
 
   function safeGetItem(key) {
@@ -80,12 +92,60 @@
     return safeSetItem(KEYS.THEME, theme === "light" ? "light" : "dark");
   }
 
+  function sanitizeSettings(raw) {
+    if (!raw || typeof raw !== "object") {
+      return {
+        ...DEFAULT_SETTINGS,
+        durationsMinutes: { ...DEFAULT_SETTINGS.durationsMinutes },
+      };
+    }
+    const rawDur = raw.durationsMinutes || {};
+    return {
+      durationsMinutes: {
+        focus: clampNumber(rawDur.focus, 1, 120, DEFAULT_SETTINGS.durationsMinutes.focus),
+        shortBreak: clampNumber(
+          rawDur.shortBreak,
+          1,
+          60,
+          DEFAULT_SETTINGS.durationsMinutes.shortBreak
+        ),
+        longBreak: clampNumber(
+          rawDur.longBreak,
+          1,
+          90,
+          DEFAULT_SETTINGS.durationsMinutes.longBreak
+        ),
+      },
+      autoCycle: typeof raw.autoCycle === "boolean" ? raw.autoCycle : DEFAULT_SETTINGS.autoCycle,
+      sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
+      notify: typeof raw.notify === "boolean" ? raw.notify : DEFAULT_SETTINGS.notify,
+    };
+  }
+
+  function loadSettings() {
+    try {
+      const raw = safeGetItem(KEYS.SETTINGS);
+      if (!raw) return sanitizeSettings(null);
+      return sanitizeSettings(JSON.parse(raw));
+    } catch {
+      return sanitizeSettings(null);
+    }
+  }
+
+  function saveSettings(settings) {
+    return safeSetItem(KEYS.SETTINGS, JSON.stringify(sanitizeSettings(settings)));
+  }
+
   Pomodoro.Storage = {
     KEYS,
+    DEFAULT_SETTINGS,
     clampNumber,
     sanitizeSession,
+    sanitizeSettings,
     loadSessions,
     saveSessions,
+    loadSettings,
+    saveSettings,
     loadTheme,
     saveTheme,
   };
