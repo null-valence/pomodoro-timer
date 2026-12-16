@@ -11,6 +11,9 @@
   --accent-bar: #38bdf8;
   --accent-green: #22c55e;
   --accent-green-text: #052e16;
+  --accent-purple: #a78bfa;
+  --ring-track: rgba(148, 163, 184, 0.2);
+  --ring-color: #3b82f6;
   --status-text: #86efac;
   --danger-border: #ef4444;
   --danger-text: #fca5a5;
@@ -30,6 +33,9 @@
   --accent-bar: #0284c7;
   --accent-green: #16a34a;
   --accent-green-text: #ffffff;
+  --accent-purple: #7c3aed;
+  --ring-track: rgba(100, 116, 139, 0.18);
+  --ring-color: #2563eb;
   --status-text: #15803d;
   --danger-border: #dc2626;
   --danger-text: #dc2626;
@@ -71,6 +77,14 @@ body {
   flex-direction: column;
   gap: 1.15rem;
   box-shadow: var(--card-shadow);
+}
+
+.timer-card[data-mode="shortBreak"] {
+  --ring-color: var(--accent-green);
+}
+
+.timer-card[data-mode="longBreak"] {
+  --ring-color: var(--accent-purple);
 }
 
 .top-bar {
@@ -143,12 +157,60 @@ body {
   white-space: nowrap;
 }
 
+.timer-ring-wrap {
+  position: relative;
+  width: min(216px, 68vw);
+  height: min(216px, 68vw);
+  margin: 0.2rem auto;
+  display: grid;
+  place-items: center;
+}
+
+.timer-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--ring-track);
+  stroke-width: 10;
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--ring-color);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear, stroke 0.25s ease;
+}
+
+.timer-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  pointer-events: none;
+}
+
+.mode-pill {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
 .time-display {
   text-align: center;
-  font-size: clamp(3.2rem, 11vw, 4.4rem);
+  font-size: clamp(2.35rem, 7vw, 3.05rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
 }
 
 .status-banner {

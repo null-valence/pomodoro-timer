@@ -8,7 +8,7 @@
 </head>
 <body>
   <main class="app-shell">
-    <section class="timer-card" aria-label="Pomodoro timer">
+    <section class="timer-card" id="timerCard" data-mode="focus" aria-label="Pomodoro timer">
       <div class="top-bar">
         <div class="modes" role="tablist" aria-label="Timer modes">
           <button class="mode-btn active" data-mode="focus">Focus</button>
@@ -38,7 +38,16 @@
         </div>
       </section>
 
-      <div class="time-display" id="timeDisplay">25:00</div>
+      <div class="timer-ring-wrap">
+        <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
+          <circle class="ring-track" cx="110" cy="110" r="96" />
+          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="96" />
+        </svg>
+        <div class="timer-ring-center">
+          <span class="mode-pill" id="modePill">FOCUS</span>
+          <div class="time-display" id="timeDisplay">25:00</div>
+        </div>
+      </div>
       <div class="status-banner" id="statusBanner" role="status" aria-live="polite"></div>
 
       <div class="controls">

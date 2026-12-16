@@ -1,5 +1,8 @@
 const { Storage, Audio } = window.Pomodoro;
 
+const RING_RADIUS = 96;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 let settings = Storage.loadSettings();
 
 const durations = {
@@ -21,6 +24,9 @@ let sessions = Storage.loadSessions();
 const ambientEngine = new Audio.AmbientEngine();
 ambientEngine.setVolume(settings.ambientVolume);
 
+const timerCard = document.getElementById("timerCard");
+const modePill = document.getElementById("modePill");
+const ringProgress = document.getElementById("ringProgress");
 const timeDisplay = document.getElementById("timeDisplay");
 const statusBanner = document.getElementById("statusBanner");
 const cycleBadge = document.getElementById("cycleBadge");
@@ -42,6 +48,8 @@ const notifyInput = document.getElementById("notifyInput");
 const ambientSelect = document.getElementById("ambientSelect");
 const ambientVolumeInput = document.getElementById("ambientVolumeInput");
 const ambientPreviewBtn = document.getElementById("ambientPreviewBtn");
+
+ringProgress.style.strokeDasharray = String(RING_CIRCUMFERENCE);
 
 const todayMinutesStat = document.getElementById("todayMinutesStat");
 const todayCountStat = document.getElementById("todayCountStat");
@@ -276,6 +284,13 @@ function render() {
     shortBreak: "Short Break",
     longBreak: "Long Break",
   };
+  timerCard.dataset.mode = currentMode;
+  modePill.textContent = modeLabels[currentMode].toUpperCase();
+
+  const total = modeDurationSeconds > 0 ? modeDurationSeconds : durations[currentMode];
+  const ratio = total > 0 ? Math.max(0, Math.min(1, remainingSeconds / total)) : 0;
+  ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+
   document.title = isRunning
     ? `${formatted} · ${modeLabels[currentMode]}`
     : "Pomodoro Timer";
