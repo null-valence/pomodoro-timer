@@ -21,6 +21,7 @@
     autoCycle: true,
     sound: true,
     notify: true,
+    dailyGoalMinutes: 120,
     ambientSound: "off",
     ambientVolume: 35,
   };
@@ -130,6 +131,12 @@
       autoCycle: typeof raw.autoCycle === "boolean" ? raw.autoCycle : DEFAULT_SETTINGS.autoCycle,
       sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
       notify: typeof raw.notify === "boolean" ? raw.notify : DEFAULT_SETTINGS.notify,
+      dailyGoalMinutes: clampNumber(
+        raw.dailyGoalMinutes,
+        15,
+        720,
+        DEFAULT_SETTINGS.dailyGoalMinutes
+      ),
       ambientSound: validAmbient,
       ambientVolume: clampNumber(raw.ambientVolume, 0, 100, DEFAULT_SETTINGS.ambientVolume),
     };

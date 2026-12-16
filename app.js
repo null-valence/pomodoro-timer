@@ -48,6 +48,7 @@ const presetButtons = document.querySelectorAll(".preset-btn");
 const focusInput = document.getElementById("focusInput");
 const shortBreakInput = document.getElementById("shortBreakInput");
 const longBreakInput = document.getElementById("longBreakInput");
+const dailyGoalInput = document.getElementById("dailyGoalInput");
 const autoCycleInput = document.getElementById("autoCycleInput");
 const soundInput = document.getElementById("soundInput");
 const notifyInput = document.getElementById("notifyInput");
@@ -67,6 +68,9 @@ const ambientPreviewBtn = document.getElementById("ambientPreviewBtn");
 
 ringProgress.style.strokeDasharray = String(RING_CIRCUMFERENCE);
 
+const dailyGoalText = document.getElementById("dailyGoalText");
+const dailyGoalProgress = document.getElementById("dailyGoalProgress");
+const dailyGoalFill = document.getElementById("dailyGoalFill");
 const todayMinutesStat = document.getElementById("todayMinutesStat");
 const todayCountStat = document.getElementById("todayCountStat");
 const streakStat = document.getElementById("streakStat");
@@ -267,6 +271,17 @@ function renderAnalytics() {
   todayMinutesStat.textContent = `${todayMinutes}m`;
   todayCountStat.textContent = String(todayCount);
   streakStat.textContent = `${streak}d`;
+
+  const goalMin = settings.dailyGoalMinutes;
+  const goalPct = goalMin > 0 ? Math.min(100, Math.round((todayMinutes / goalMin) * 100)) : 0;
+  dailyGoalText.textContent =
+    todayMinutes >= goalMin
+      ? `${todayMinutes}m / ${goalMin}m (${goalPct}% · Goal met!)`
+      : `${todayMinutes}m / ${goalMin}m (${goalPct}%)`;
+  dailyGoalProgress.setAttribute("aria-valuemax", String(goalMin));
+  dailyGoalProgress.setAttribute("aria-valuenow", String(todayMinutes));
+  dailyGoalFill.style.width = `${goalPct}%`;
+  dailyGoalFill.classList.toggle("goal-met", todayMinutes >= goalMin);
 
   const maxMin = Math.max(0, ...last7Days.map((d) => d.minutes));
   chartMaxLabel.textContent = `Max: ${maxMin}m`;
@@ -612,6 +627,7 @@ function syncSettingsInputsFromState() {
   focusInput.value = String(settings.durationsMinutes.focus);
   shortBreakInput.value = String(settings.durationsMinutes.shortBreak);
   longBreakInput.value = String(settings.durationsMinutes.longBreak);
+  dailyGoalInput.value = String(settings.dailyGoalMinutes);
   autoCycleInput.checked = settings.autoCycle;
   soundInput.checked = settings.sound;
   notifyInput.checked = settings.notify;
@@ -769,6 +785,13 @@ presetButtons.forEach((btn) => {
   input.addEventListener("change", () => {
     applyDurationSettings(focusInput.value, shortBreakInput.value, longBreakInput.value);
   });
+});
+
+dailyGoalInput.addEventListener("change", () => {
+  settings.dailyGoalMinutes = Storage.clampNumber(dailyGoalInput.value, 15, 720, 120);
+  dailyGoalInput.value = String(settings.dailyGoalMinutes);
+  Storage.saveSettings(settings);
+  renderAnalytics();
 });
 
 autoCycleInput.addEventListener("change", () => {
