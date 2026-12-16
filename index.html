@@ -49,6 +49,26 @@
 
       <p class="shortcut-hint">Shortcuts: <kbd>Space</kbd> Start/Pause · <kbd>R</kbd> Reset</p>
 
+      <div class="ambient-bar" aria-label="Ambient focus sound">
+        <label for="ambientSelect" class="ambient-label">Ambient</label>
+        <select id="ambientSelect" aria-label="Ambient sound type">
+          <option value="off">Off</option>
+          <option value="brown">Brown Noise</option>
+          <option value="white">White Noise</option>
+          <option value="rain">Rain</option>
+        </select>
+        <input
+          type="range"
+          id="ambientVolumeInput"
+          min="0"
+          max="100"
+          value="35"
+          aria-label="Ambient volume"
+          title="Ambient volume"
+        />
+        <button id="ambientPreviewBtn" type="button" class="small-btn">Preview</button>
+      </div>
+
       <details class="settings">
         <summary>Customize durations &amp; behavior</summary>
         <div class="settings-grid">

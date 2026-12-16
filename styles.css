@@ -206,6 +206,46 @@ kbd {
   font-size: 0.74rem;
 }
 
+.ambient-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  flex-wrap: wrap;
+}
+
+.ambient-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+#ambientSelect {
+  padding: 0.32rem 0.45rem;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+#ambientVolumeInput {
+  flex: 1;
+  min-width: 54px;
+  accent-color: var(--accent-blue);
+  cursor: pointer;
+}
+
+#ambientPreviewBtn.active {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+
 .settings summary {
   cursor: pointer;
   color: var(--text-muted);

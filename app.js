@@ -15,7 +15,11 @@ let endTimestamp = null;
 let intervalId = null;
 let isRunning = false;
 let completedFocusCount = 0;
+let isPreviewingAmbient = false;
 let sessions = Storage.loadSessions();
+
+const ambientEngine = new Audio.AmbientEngine();
+ambientEngine.setVolume(settings.ambientVolume);
 
 const timeDisplay = document.getElementById("timeDisplay");
 const statusBanner = document.getElementById("statusBanner");
@@ -35,6 +39,9 @@ const longBreakInput = document.getElementById("longBreakInput");
 const autoCycleInput = document.getElementById("autoCycleInput");
 const soundInput = document.getElementById("soundInput");
 const notifyInput = document.getElementById("notifyInput");
+const ambientSelect = document.getElementById("ambientSelect");
+const ambientVolumeInput = document.getElementById("ambientVolumeInput");
+const ambientPreviewBtn = document.getElementById("ambientPreviewBtn");
 
 const todayMinutesStat = document.getElementById("todayMinutesStat");
 const todayCountStat = document.getElementById("todayCountStat");
@@ -358,6 +365,7 @@ function startTimer() {
   if (isRunning) return;
   requestNotificationPermissionIfNeeded();
   setStatus("");
+  isPreviewingAmbient = false;
   if (remainingSeconds <= 0) {
     modeDurationSeconds = durations[currentMode];
     remainingSeconds = modeDurationSeconds;
@@ -366,6 +374,7 @@ function startTimer() {
   isRunning = true;
   clearInterval(intervalId);
   intervalId = setInterval(tick, 200);
+  syncAmbientAudio();
   render();
   persistTimerState();
 }
@@ -378,6 +387,7 @@ function pauseTimer() {
   endTimestamp = null;
   clearInterval(intervalId);
   intervalId = null;
+  syncAmbientAudio();
   render();
   persistTimerState();
 }
@@ -408,10 +418,38 @@ function syncSettingsInputsFromState() {
   autoCycleInput.checked = settings.autoCycle;
   soundInput.checked = settings.sound;
   notifyInput.checked = settings.notify;
+  ambientSelect.value = settings.ambientSound;
+  ambientVolumeInput.value = String(settings.ambientVolume);
 
   durations.focus = settings.durationsMinutes.focus * 60;
   durations.shortBreak = settings.durationsMinutes.shortBreak * 60;
   durations.longBreak = settings.durationsMinutes.longBreak * 60;
+  syncAmbientAudio();
+}
+
+function syncAmbientAudio() {
+  const selectedSound = settings.ambientSound;
+  ambientEngine.setVolume(settings.ambientVolume);
+
+  if (selectedSound === "off") {
+    isPreviewingAmbient = false;
+    ambientEngine.stop();
+    ambientPreviewBtn.disabled = true;
+    ambientPreviewBtn.classList.remove("active");
+    ambientPreviewBtn.textContent = "Preview";
+    return;
+  }
+
+  ambientPreviewBtn.disabled = false;
+  const shouldPlay = isPreviewingAmbient || (isRunning && currentMode === "focus");
+  if (shouldPlay) {
+    ambientEngine.start(selectedSound);
+  } else {
+    ambientEngine.stop();
+  }
+
+  ambientPreviewBtn.classList.toggle("active", isPreviewingAmbient);
+  ambientPreviewBtn.textContent = isPreviewingAmbient ? "Stop" : "Preview";
 }
 
 function applyDurationSettings(fMin, sMin, lMin) {
@@ -523,6 +561,24 @@ notifyInput.addEventListener("change", () => {
   Storage.saveSettings(settings);
 });
 
+ambientSelect.addEventListener("change", () => {
+  settings.ambientSound = ambientSelect.value;
+  Storage.saveSettings(settings);
+  syncAmbientAudio();
+});
+
+ambientVolumeInput.addEventListener("input", () => {
+  settings.ambientVolume = Storage.clampNumber(ambientVolumeInput.value, 0, 100, 35);
+  Storage.saveSettings(settings);
+  ambientEngine.setVolume(settings.ambientVolume);
+});
+
+ambientPreviewBtn.addEventListener("click", () => {
+  if (settings.ambientSound === "off") return;
+  isPreviewingAmbient = !isPreviewingAmbient;
+  syncAmbientAudio();
+});
+
 exportCsvBtn.addEventListener("click", exportSessionsCsv);
 
 clearHistoryBtn.addEventListener("click", () => {
@@ -563,5 +619,6 @@ window.addEventListener("beforeunload", persistTimerState);
 applyTheme(Storage.loadTheme());
 syncSettingsInputsFromState();
 restorePersistedTimerState();
+syncAmbientAudio();
 render();
 renderAnalytics();
