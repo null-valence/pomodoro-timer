@@ -82,29 +82,48 @@
     return clean;
   }
 
-  function loadSessions() {
-    try {
-      const raw = safeGetItem(KEYS.SESSIONS);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map(sanitizeSession).filter(Boolean);
-    } catch {
-      return [];
+  function sanitizeTask(item) {
+    if (!item || typeof item !== "object") return null;
+    if (typeof item.id !== "string" || !item.id.trim() || typeof item.title !== "string") {
+      return null;
     }
+    const title = item.title.trim().slice(0, 120);
+    if (!title) return null;
+
+    return {
+      id: item.id,
+      title,
+      category:
+        typeof item.category === "string" && item.category.trim()
+          ? item.category.trim().slice(0, 24)
+          : "Other",
+      estPomodoros: clampNumber(item.estPomodoros, 1, 20, 1),
+      completedPomodoros: clampNumber(item.completedPomodoros, 0, 99, 0),
+      done: Boolean(item.done),
+      createdAt:
+        typeof item.createdAt === "string" && !Number.isNaN(new Date(item.createdAt).getTime())
+          ? item.createdAt
+          : new Date().toISOString(),
+    };
   }
 
-  function saveSessions(sessions) {
-    return safeSetItem(KEYS.SESSIONS, JSON.stringify(sessions));
-  }
-
-  function loadTheme() {
-    const saved = safeGetItem(KEYS.THEME);
-    return saved === "light" || saved === "dark" ? saved : "dark";
-  }
-
-  function saveTheme(theme) {
-    return safeSetItem(KEYS.THEME, theme === "light" ? "light" : "dark");
+  function sanitizeCategories(rawList) {
+    const result = [];
+    const seen = new Set();
+    const list = Array.isArray(rawList) ? rawList : DEFAULT_CATEGORIES;
+    for (const item of list) {
+      if (typeof item !== "string") continue;
+      const trimmed = item.trim().slice(0, 24);
+      if (!trimmed) continue;
+      const lower = trimmed.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      result.push(trimmed);
+    }
+    if (!seen.has("other")) {
+      result.push("Other");
+    }
+    return result.length > 0 ? result : [...DEFAULT_CATEGORIES];
   }
 
   function sanitizeSettings(raw) {
@@ -149,29 +168,20 @@
     };
   }
 
-  function sanitizeTask(item) {
-    if (!item || typeof item !== "object") return null;
-    if (typeof item.id !== "string" || !item.id.trim() || typeof item.title !== "string") {
-      return null;
+  function loadSessions() {
+    try {
+      const raw = safeGetItem(KEYS.SESSIONS);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(sanitizeSession).filter(Boolean);
+    } catch {
+      return [];
     }
-    const title = item.title.trim().slice(0, 120);
-    if (!title) return null;
+  }
 
-    return {
-      id: item.id,
-      title,
-      category:
-        typeof item.category === "string" && item.category.trim()
-          ? item.category.trim().slice(0, 24)
-          : "Other",
-      estPomodoros: clampNumber(item.estPomodoros, 1, 20, 1),
-      completedPomodoros: clampNumber(item.completedPomodoros, 0, 99, 0),
-      done: Boolean(item.done),
-      createdAt:
-        typeof item.createdAt === "string" && !Number.isNaN(new Date(item.createdAt).getTime())
-          ? item.createdAt
-          : new Date().toISOString(),
-    };
+  function saveSessions(sessions) {
+    return safeSetItem(KEYS.SESSIONS, JSON.stringify(sessions));
   }
 
   function loadTasks() {
@@ -188,25 +198,6 @@
 
   function saveTasks(tasks) {
     return safeSetItem(KEYS.TASKS, JSON.stringify(tasks));
-  }
-
-  function sanitizeCategories(rawList) {
-    const result = [];
-    const seen = new Set();
-    const list = Array.isArray(rawList) ? rawList : DEFAULT_CATEGORIES;
-    for (const item of list) {
-      if (typeof item !== "string") continue;
-      const trimmed = item.trim().slice(0, 24);
-      if (!trimmed) continue;
-      const lower = trimmed.toLowerCase();
-      if (seen.has(lower)) continue;
-      seen.add(lower);
-      result.push(trimmed);
-    }
-    if (!seen.has("other")) {
-      result.push("Other");
-    }
-    return result.length > 0 ? result : [...DEFAULT_CATEGORIES];
   }
 
   function loadCategories() {
@@ -269,6 +260,58 @@
     return safeSetItem(KEYS.TIMER_STATE, JSON.stringify(state));
   }
 
+  function loadTheme() {
+    const saved = safeGetItem(KEYS.THEME);
+    return saved === "light" || saved === "dark" ? saved : "dark";
+  }
+
+  function saveTheme(theme) {
+    return safeSetItem(KEYS.THEME, theme === "light" ? "light" : "dark");
+  }
+
+  function createBackupPayload({ sessions, tasks, categories, settings }) {
+    return {
+      version: 1,
+      app: "pomodoro-timer",
+      exportedAt: new Date().toISOString(),
+      sessions,
+      tasks,
+      categories,
+      settings,
+    };
+  }
+
+  function parseBackupPayload(rawJson) {
+    const parsed = JSON.parse(rawJson);
+    if (Array.isArray(parsed)) {
+      const sessions = parsed.map(sanitizeSession).filter(Boolean);
+      if (sessions.length === 0 && parsed.length > 0) {
+        throw new Error("No valid session entries found in array.");
+      }
+      return { sessions, tasks: null, categories: null, settings: null };
+    }
+
+    if (!parsed || typeof parsed !== "object") {
+      throw new Error("Backup must be a JSON object or session array.");
+    }
+
+    const hasSessions = Array.isArray(parsed.sessions);
+    const hasTasks = Array.isArray(parsed.tasks);
+    const hasCategories = Array.isArray(parsed.categories);
+    const hasSettings = parsed.settings && typeof parsed.settings === "object";
+
+    if (!hasSessions && !hasTasks && !hasCategories && !hasSettings) {
+      throw new Error("JSON does not contain recognized Pomodoro backup fields.");
+    }
+
+    return {
+      sessions: hasSessions ? parsed.sessions.map(sanitizeSession).filter(Boolean) : null,
+      tasks: hasTasks ? parsed.tasks.map(sanitizeTask).filter(Boolean) : null,
+      categories: hasCategories ? sanitizeCategories(parsed.categories) : null,
+      settings: hasSettings ? sanitizeSettings(parsed.settings) : null,
+    };
+  }
+
   Pomodoro.Storage = {
     KEYS,
     DEFAULT_CATEGORIES,
@@ -290,5 +333,7 @@
     saveTimerState,
     loadTheme,
     saveTheme,
+    createBackupPayload,
+    parseBackupPayload,
   };
 })(window);

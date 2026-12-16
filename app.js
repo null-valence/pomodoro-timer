@@ -94,6 +94,9 @@ const historyCategoryFilter = document.getElementById("historyCategoryFilter");
 const sessionList = document.getElementById("sessionList");
 const toggleShowAllBtn = document.getElementById("toggleShowAllBtn");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
+const exportJsonBtn = document.getElementById("exportJsonBtn");
+const importJsonBtn = document.getElementById("importJsonBtn");
+const importJsonInput = document.getElementById("importJsonInput");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 const clearConfirmBar = document.getElementById("clearConfirmBar");
 const clearConfirmText = document.getElementById("clearConfirmText");
@@ -424,22 +427,115 @@ function renderCategoryBreakdown() {
   }
 }
 
+function exportFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 function exportSessionsCsv() {
   if (sessions.length === 0) {
     setStatus("No sessions to export.");
     return;
   }
   const csv = Analytics.buildSessionsCsv(sessions);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
+  exportFile(
+    `pomodoro-sessions-${Analytics.toLocalDayKey(new Date())}.csv`,
+    csv,
+    "text/csv;charset=utf-8;"
+  );
+  setStatus(`Exported ${sessions.length} sessions to CSV.`);
+}
 
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `pomodoro-sessions-${Analytics.toLocalDayKey(new Date())}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+function exportBackupJson() {
+  const payload = Storage.createBackupPayload({
+    sessions,
+    tasks,
+    categories,
+    settings,
+  });
+  exportFile(
+    `pomodoro-backup-${Analytics.toLocalDayKey(new Date())}.json`,
+    JSON.stringify(payload, null, 2),
+    "application/json;charset=utf-8;"
+  );
+  setStatus("Exported full JSON backup.");
+}
+
+async function handleImportJsonFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = Storage.parseBackupPayload(text);
+    const summaryParts = [];
+
+    if (imported.categories) {
+      const mergedCats = [...categories];
+      const seen = new Set(mergedCats.map((c) => c.toLowerCase()));
+      for (const cat of imported.categories) {
+        if (!seen.has(cat.toLowerCase())) {
+          seen.add(cat.toLowerCase());
+          mergedCats.push(cat);
+        }
+      }
+      categories = Storage.sanitizeCategories(mergedCats);
+      Storage.saveCategories(categories);
+      renderCategorySelects();
+    }
+
+    if (imported.tasks) {
+      const existingTaskIds = new Set(tasks.map((t) => t.id));
+      const newTasks = imported.tasks.filter((t) => !existingTaskIds.has(t.id));
+      if (newTasks.length > 0) {
+        tasks = [...tasks, ...newTasks];
+        Storage.saveTasks(tasks);
+        renderTasks();
+      }
+      summaryParts.push(`${newTasks.length} task${newTasks.length === 1 ? "" : "s"}`);
+    }
+
+    if (imported.sessions) {
+      const existingSessionIds = new Set(sessions.map((s) => s.id));
+      const newSessions = imported.sessions.filter((s) => !existingSessionIds.has(s.id));
+      if (newSessions.length > 0) {
+        sessions = [...newSessions, ...sessions];
+        saveSessions();
+        renderAnalytics();
+        renderCategorySelects();
+      }
+      summaryParts.push(
+        `${newSessions.length} session${newSessions.length === 1 ? "" : "s"}`
+      );
+    }
+
+    if (imported.settings) {
+      settings = Storage.sanitizeSettings(imported.settings);
+      Storage.saveSettings(settings);
+      syncSettingsInputsFromState();
+      if (!isRunning) {
+        modeDurationSeconds = durations[currentMode];
+        remainingSeconds = modeDurationSeconds;
+        render();
+      }
+      renderAnalytics();
+    }
+
+    setStatus(
+      summaryParts.length > 0
+        ? `Imported ${summaryParts.join(" and ")}.`
+        : "Backup settings & categories applied."
+    );
+  } catch (err) {
+    setStatus(`Import failed: ${err.message || "Invalid JSON file."}`);
+  } finally {
+    importJsonInput.value = "";
+  }
 }
 
 function formatTime(totalSeconds) {
@@ -961,6 +1057,12 @@ toggleShowAllBtn.addEventListener("click", () => {
 });
 
 exportCsvBtn.addEventListener("click", exportSessionsCsv);
+exportJsonBtn.addEventListener("click", exportBackupJson);
+importJsonBtn.addEventListener("click", () => importJsonInput.click());
+importJsonInput.addEventListener("change", () => {
+  const file = importJsonInput.files?.[0];
+  handleImportJsonFile(file);
+});
 
 clearHistoryBtn.addEventListener("click", () => {
   if (sessions.length === 0) {
