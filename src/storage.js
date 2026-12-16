@@ -17,6 +17,8 @@
     autoCycle: true,
     sound: true,
     notify: true,
+    ambientSound: "off",
+    ambientVolume: 35,
   };
 
   function safeGetItem(key) {
@@ -101,6 +103,10 @@
       };
     }
     const rawDur = raw.durationsMinutes || {};
+    const validAmbient = ["off", "white", "brown", "rain"].includes(raw.ambientSound)
+      ? raw.ambientSound
+      : DEFAULT_SETTINGS.ambientSound;
+
     return {
       durationsMinutes: {
         focus: clampNumber(rawDur.focus, 1, 120, DEFAULT_SETTINGS.durationsMinutes.focus),
@@ -120,6 +126,8 @@
       autoCycle: typeof raw.autoCycle === "boolean" ? raw.autoCycle : DEFAULT_SETTINGS.autoCycle,
       sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
       notify: typeof raw.notify === "boolean" ? raw.notify : DEFAULT_SETTINGS.notify,
+      ambientSound: validAmbient,
+      ambientVolume: clampNumber(raw.ambientVolume, 0, 100, DEFAULT_SETTINGS.ambientVolume),
     };
   }
 
