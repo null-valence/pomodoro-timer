@@ -1,4 +1,4 @@
-const { Storage, Audio } = window.Pomodoro;
+const { Storage, Audio, Analytics } = window.Pomodoro;
 
 const RING_RADIUS = 96;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -85,13 +85,6 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = resolved;
   themeToggleBtn.textContent = resolved === "dark" ? "Light" : "Dark";
   Storage.saveTheme(resolved);
-}
-
-function toLocalDayKey(dateObj) {
-  const year = dateObj.getFullYear();
-  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const day = String(dateObj.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function saveSessions() {
@@ -221,53 +214,8 @@ function persistTimerState() {
   });
 }
 
-function computeStats() {
-  const now = new Date();
-  const todayKey = toLocalDayKey(now);
-
-  const minutesByDay = new Map();
-  let todayMinutes = 0;
-  let todayCount = 0;
-
-  for (const s of sessions) {
-    const dt = new Date(s.completedAt);
-    if (Number.isNaN(dt.getTime())) continue;
-    const key = toLocalDayKey(dt);
-    minutesByDay.set(key, (minutesByDay.get(key) || 0) + s.durationMinutes);
-    if (key === todayKey) {
-      todayMinutes += s.durationMinutes;
-      todayCount += 1;
-    }
-  }
-
-  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (!minutesByDay.has(toLocalDayKey(cursor))) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  let streak = 0;
-  while (minutesByDay.has(toLocalDayKey(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  const last7Days = [];
-  for (let offset = 6; offset >= 0; offset -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
-    const key = toLocalDayKey(d);
-    const shortLabel = d.toLocaleDateString(undefined, { weekday: "short" });
-    last7Days.push({
-      key,
-      label: shortLabel,
-      minutes: minutesByDay.get(key) || 0,
-    });
-  }
-
-  return { todayMinutes, todayCount, streak, last7Days };
-}
-
 function renderAnalytics() {
-  const { todayMinutes, todayCount, streak, last7Days } = computeStats();
+  const { todayMinutes, todayCount, streak, last7Days } = Analytics.computeStats(sessions);
   todayMinutesStat.textContent = `${todayMinutes}m`;
   todayCountStat.textContent = String(todayCount);
   streakStat.textContent = `${streak}d`;
@@ -357,27 +305,18 @@ function renderAnalytics() {
   }
 }
 
-function escapeCsvCell(val) {
-  const str = String(val ?? "");
-  return `"${str.replace(/"/g, '""')}"`;
-}
-
 function exportSessionsCsv() {
   if (sessions.length === 0) {
     setStatus("No sessions to export.");
     return;
   }
-  const header = ["id", "task", "category", "durationMinutes", "completedAt"];
-  const rows = sessions.map((s) =>
-    [s.id, s.task, s.category, s.durationMinutes, s.completedAt].map(escapeCsvCell).join(",")
-  );
-  const csv = [header.join(","), ...rows].join("\n");
+  const csv = Analytics.buildSessionsCsv(sessions);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
 
   const link = document.createElement("a");
   link.href = url;
-  link.download = `pomodoro-sessions-${toLocalDayKey(new Date())}.csv`;
+  link.download = `pomodoro-sessions-${Analytics.toLocalDayKey(new Date())}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
