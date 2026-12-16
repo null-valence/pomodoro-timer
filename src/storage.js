@@ -5,6 +5,7 @@
     SESSIONS: "pomodoro_sessions_v1",
     THEME: "pomodoro_theme_v1",
     SETTINGS: "pomodoro_settings_v1",
+    TIMER_STATE: "pomodoro_timer_state_v1",
   };
 
   const DEFAULT_SETTINGS = {
@@ -136,6 +137,37 @@
     return safeSetItem(KEYS.SETTINGS, JSON.stringify(sanitizeSettings(settings)));
   }
 
+  function loadTimerState() {
+    try {
+      const raw = safeGetItem(KEYS.TIMER_STATE);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return null;
+      const validMode = ["focus", "shortBreak", "longBreak"].includes(parsed.currentMode)
+        ? parsed.currentMode
+        : "focus";
+      return {
+        currentMode: validMode,
+        modeDurationSeconds: clampNumber(parsed.modeDurationSeconds, 60, 7200, 1500),
+        remainingSeconds: clampNumber(parsed.remainingSeconds, 0, 7200, 1500),
+        endTimestamp:
+          typeof parsed.endTimestamp === "number" && Number.isFinite(parsed.endTimestamp)
+            ? parsed.endTimestamp
+            : null,
+        isRunning: Boolean(parsed.isRunning),
+        completedFocusCount: clampNumber(parsed.completedFocusCount, 0, 100000, 0),
+        activeTaskText: typeof parsed.activeTaskText === "string" ? parsed.activeTaskText : "",
+        activeCategory: typeof parsed.activeCategory === "string" ? parsed.activeCategory : "DSA",
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function saveTimerState(state) {
+    return safeSetItem(KEYS.TIMER_STATE, JSON.stringify(state));
+  }
+
   Pomodoro.Storage = {
     KEYS,
     DEFAULT_SETTINGS,
@@ -146,6 +178,8 @@
     saveSessions,
     loadSettings,
     saveSettings,
+    loadTimerState,
+    saveTimerState,
     loadTheme,
     saveTheme,
   };

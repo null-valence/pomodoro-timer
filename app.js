@@ -9,6 +9,7 @@ const durations = {
 };
 
 let currentMode = "focus";
+let modeDurationSeconds = durations.focus;
 let remainingSeconds = durations.focus;
 let endTimestamp = null;
 let intervalId = null;
@@ -65,17 +66,30 @@ function saveSessions() {
   }
 }
 
-function recordCompletedFocus(taskLabel, category, durationSeconds) {
+function recordCompletedFocus(taskLabel, category, durationSeconds, completedAtIso = null) {
   const session = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     task: taskLabel,
     category,
     durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
-    completedAt: new Date().toISOString(),
+    completedAt: completedAtIso || new Date().toISOString(),
   };
   sessions = [session, ...sessions];
   saveSessions();
   renderAnalytics();
+}
+
+function persistTimerState() {
+  Storage.saveTimerState({
+    currentMode,
+    modeDurationSeconds,
+    remainingSeconds,
+    endTimestamp,
+    isRunning,
+    completedFocusCount,
+    activeTaskText: taskInput.value,
+    activeCategory: categorySelect.value,
+  });
 }
 
 function computeStats() {
@@ -337,7 +351,7 @@ function onTimerComplete() {
 
   if (finishedMode === "focus") {
     completedFocusCount += 1;
-    recordCompletedFocus(taskLabel, category, durations.focus);
+    recordCompletedFocus(taskLabel, category, modeDurationSeconds);
   }
 
   playChime();
@@ -352,8 +366,10 @@ function onTimerComplete() {
   const nextMode = getNextModeAfter(finishedMode);
   pauseTimer();
   currentMode = nextMode;
-  remainingSeconds = durations[currentMode];
+  modeDurationSeconds = durations[currentMode];
+  remainingSeconds = modeDurationSeconds;
   render();
+  persistTimerState();
 
   if (autoCycleInput.checked) {
     startTimer();
@@ -376,13 +392,15 @@ function startTimer() {
   requestNotificationPermissionIfNeeded();
   setStatus("");
   if (remainingSeconds <= 0) {
-    remainingSeconds = durations[currentMode];
+    modeDurationSeconds = durations[currentMode];
+    remainingSeconds = modeDurationSeconds;
   }
   endTimestamp = Date.now() + remainingSeconds * 1000;
   isRunning = true;
   clearInterval(intervalId);
   intervalId = setInterval(tick, 200);
   render();
+  persistTimerState();
 }
 
 function pauseTimer() {
@@ -394,21 +412,26 @@ function pauseTimer() {
   clearInterval(intervalId);
   intervalId = null;
   render();
+  persistTimerState();
 }
 
 function resetTimer() {
   pauseTimer();
   setStatus("");
-  remainingSeconds = durations[currentMode];
+  modeDurationSeconds = durations[currentMode];
+  remainingSeconds = modeDurationSeconds;
   render();
+  persistTimerState();
 }
 
 function switchMode(nextMode) {
   pauseTimer();
   setStatus("");
   currentMode = nextMode;
-  remainingSeconds = durations[currentMode];
+  modeDurationSeconds = durations[currentMode];
+  remainingSeconds = modeDurationSeconds;
   render();
+  persistTimerState();
 }
 
 function syncSettingsInputsFromState() {
@@ -434,8 +457,57 @@ function applyDurationSettings(fMin, sMin, lMin) {
   syncSettingsInputsFromState();
 
   if (!isRunning) {
-    remainingSeconds = durations[currentMode];
+    modeDurationSeconds = durations[currentMode];
+    remainingSeconds = modeDurationSeconds;
     render();
+    persistTimerState();
+  }
+}
+
+function restorePersistedTimerState() {
+  const saved = Storage.loadTimerState();
+  if (!saved) return;
+
+  completedFocusCount = saved.completedFocusCount;
+  currentMode = saved.currentMode;
+  modeDurationSeconds = saved.modeDurationSeconds;
+  taskInput.value = saved.activeTaskText || "";
+  if (saved.activeCategory) {
+    categorySelect.value = saved.activeCategory;
+  }
+
+  if (saved.isRunning && saved.endTimestamp) {
+    const diffSec = Math.ceil((saved.endTimestamp - Date.now()) / 1000);
+    if (diffSec > 0) {
+      remainingSeconds = diffSec;
+      endTimestamp = saved.endTimestamp;
+      isRunning = true;
+      clearInterval(intervalId);
+      intervalId = setInterval(tick, 200);
+    } else {
+      if (currentMode === "focus") {
+        completedFocusCount += 1;
+        recordCompletedFocus(
+          taskInput.value.trim() || "Untitled session",
+          categorySelect.value || "Other",
+          modeDurationSeconds,
+          new Date(saved.endTimestamp).toISOString()
+        );
+        setStatus("Recovered completed Focus session while tab was closed.");
+      } else {
+        setStatus("Break finished while tab was closed.");
+      }
+      currentMode = getNextModeAfter(currentMode);
+      modeDurationSeconds = durations[currentMode];
+      remainingSeconds = modeDurationSeconds;
+      isRunning = false;
+      endTimestamp = null;
+      persistTimerState();
+    }
+  } else {
+    remainingSeconds = Math.min(modeDurationSeconds, Math.max(0, saved.remainingSeconds));
+    isRunning = false;
+    endTimestamp = null;
   }
 }
 
@@ -510,7 +582,19 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+taskInput.addEventListener("input", persistTimerState);
+categorySelect.addEventListener("change", persistTimerState);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && isRunning) {
+    tick();
+  }
+});
+
+window.addEventListener("beforeunload", persistTimerState);
+
 applyTheme(Storage.loadTheme());
 syncSettingsInputsFromState();
+restorePersistedTimerState();
 render();
 renderAnalytics();
