@@ -785,9 +785,43 @@ kbd {
   white-space: nowrap;
 }
 
+.log-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.log-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
 .log-section h3 {
   font-size: 0.95rem;
-  margin-bottom: 0.55rem;
+}
+
+.history-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+}
+
+.history-filters input,
+.history-filters select {
+  min-width: 0;
+  padding: 0.5rem 0.68rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.show-all-btn {
+  align-self: center;
 }
 
 .session-list {

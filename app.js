@@ -2,6 +2,7 @@ const { Storage, Audio, Analytics } = window.Pomodoro;
 
 const RING_RADIUS = 96;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const HISTORY_PAGE_SIZE = 20;
 
 let settings = Storage.loadSettings();
 let categories = Storage.loadCategories();
@@ -22,6 +23,7 @@ let isRunning = false;
 let completedFocusCount = 0;
 let activeTaskId = null;
 let breakdownScope = "7d";
+let showAllHistory = false;
 let isPreviewingAmbient = false;
 let sessions = Storage.loadSessions();
 
@@ -80,7 +82,11 @@ const sevenDayChart = document.getElementById("sevenDayChart");
 const scopeButtons = document.querySelectorAll(".scope-btn");
 const categoryStackedBar = document.getElementById("categoryStackedBar");
 const categoryBreakdownList = document.getElementById("categoryBreakdownList");
+const historyCountLabel = document.getElementById("historyCountLabel");
+const historySearchInput = document.getElementById("historySearchInput");
+const historyCategoryFilter = document.getElementById("historyCategoryFilter");
 const sessionList = document.getElementById("sessionList");
+const toggleShowAllBtn = document.getElementById("toggleShowAllBtn");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
@@ -263,17 +269,35 @@ function renderAnalytics() {
   }
 
   renderCategoryBreakdown();
+  renderSessionHistory();
+}
+
+function renderSessionHistory() {
+  const filtered = Analytics.filterSessions(sessions, {
+    category: historyCategoryFilter.value || "ALL",
+    query: historySearchInput.value || "",
+  });
+
+  const visible = showAllHistory ? filtered : filtered.slice(0, HISTORY_PAGE_SIZE);
+  historyCountLabel.textContent =
+    filtered.length === sessions.length
+      ? `${sessions.length} session${sessions.length === 1 ? "" : "s"}`
+      : `${filtered.length} of ${sessions.length} shown`;
 
   sessionList.innerHTML = "";
-  if (sessions.length === 0) {
+  if (visible.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty-log";
-    empty.textContent = "No completed focus sessions yet.";
+    empty.textContent =
+      sessions.length === 0
+        ? "No completed focus sessions yet."
+        : "No sessions match the current filter.";
     sessionList.appendChild(empty);
+    toggleShowAllBtn.hidden = true;
     return;
   }
 
-  for (const s of sessions.slice(0, 20)) {
+  for (const s of visible) {
     const item = document.createElement("li");
     item.className = "session-item";
 
@@ -301,6 +325,7 @@ function renderAnalytics() {
       sessions = sessions.filter((entry) => entry.id !== s.id);
       saveSessions();
       renderAnalytics();
+      renderCategorySelects();
     });
 
     info.appendChild(taskEl);
@@ -308,6 +333,15 @@ function renderAnalytics() {
     item.appendChild(info);
     item.appendChild(delBtn);
     sessionList.appendChild(item);
+  }
+
+  if (filtered.length > HISTORY_PAGE_SIZE) {
+    toggleShowAllBtn.hidden = false;
+    toggleShowAllBtn.textContent = showAllHistory
+      ? `Show recent ${HISTORY_PAGE_SIZE}`
+      : `Show all (${filtered.length})`;
+  } else {
+    toggleShowAllBtn.hidden = true;
   }
 }
 
@@ -552,23 +586,35 @@ function switchMode(nextMode) {
 }
 
 function renderCategorySelects() {
-  const populate = (selectEl) => {
+  const populate = (selectEl, includeAll = false) => {
     const prev = selectEl.value;
     selectEl.innerHTML = "";
-    for (const cat of categories) {
+    if (includeAll) {
+      const allOpt = document.createElement("option");
+      allOpt.value = "ALL";
+      allOpt.textContent = "All categories";
+      selectEl.appendChild(allOpt);
+    }
+    const list = includeAll
+      ? Array.from(new Set([...categories, ...sessions.map((s) => s.category)]))
+      : categories;
+    for (const cat of list) {
       const opt = document.createElement("option");
       opt.value = cat;
       opt.textContent = cat;
       selectEl.appendChild(opt);
     }
-    if (prev && categories.includes(prev)) {
+    if (prev && Array.from(selectEl.options).some((o) => o.value === prev)) {
       selectEl.value = prev;
+    } else if (includeAll) {
+      selectEl.value = "ALL";
     } else if (categories.length > 0) {
       selectEl.value = categories[0];
     }
   };
-  populate(categorySelect);
-  populate(newTaskCategorySelect);
+  populate(categorySelect, false);
+  populate(newTaskCategorySelect, false);
+  populate(historyCategoryFilter, true);
   renderCategoryChips();
 }
 
@@ -831,6 +877,21 @@ scopeButtons.forEach((btn) => {
     breakdownScope = btn.dataset.scope;
     renderCategoryBreakdown();
   });
+});
+
+historySearchInput.addEventListener("input", () => {
+  showAllHistory = false;
+  renderSessionHistory();
+});
+
+historyCategoryFilter.addEventListener("change", () => {
+  showAllHistory = false;
+  renderSessionHistory();
+});
+
+toggleShowAllBtn.addEventListener("click", () => {
+  showAllHistory = !showAllHistory;
+  renderSessionHistory();
 });
 
 exportCsvBtn.addEventListener("click", exportSessionsCsv);

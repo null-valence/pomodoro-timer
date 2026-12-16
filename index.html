@@ -246,8 +246,25 @@
       </div>
 
       <div class="log-section">
-        <h3>Recent Sessions</h3>
+        <div class="log-header-row">
+          <h3>Session History</h3>
+          <span id="historyCountLabel" class="muted">0 sessions</span>
+        </div>
+        <div class="history-filters">
+          <input
+            type="search"
+            id="historySearchInput"
+            placeholder="Search tasks..."
+            aria-label="Search session history"
+          />
+          <select id="historyCategoryFilter" aria-label="Filter history by category">
+            <option value="ALL">All categories</option>
+          </select>
+        </div>
         <ul class="session-list" id="sessionList"></ul>
+        <button id="toggleShowAllBtn" type="button" class="small-btn show-all-btn" hidden>
+          Show all
+        </button>
       </div>
     </section>
   </main>

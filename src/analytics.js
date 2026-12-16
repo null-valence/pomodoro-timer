@@ -109,6 +109,19 @@
     return { totalMinutes, items };
   }
 
+  function filterSessions(sessions, { category = "ALL", query = "" } = {}) {
+    const normalizedQuery = query.trim().toLowerCase();
+    return sessions.filter((s) => {
+      if (category !== "ALL" && s.category !== category) return false;
+      if (normalizedQuery) {
+        const matchTask = s.task.toLowerCase().includes(normalizedQuery);
+        const matchCategory = s.category.toLowerCase().includes(normalizedQuery);
+        if (!matchTask && !matchCategory) return false;
+      }
+      return true;
+    });
+  }
+
   function escapeCsvCell(val) {
     const str = String(val ?? "");
     return `"${str.replace(/"/g, '""')}"`;
@@ -129,6 +142,7 @@
     toLocalDayKey,
     computeStats,
     computeCategoryBreakdown,
+    filterSessions,
     buildSessionsCsv,
   };
 })(window);
