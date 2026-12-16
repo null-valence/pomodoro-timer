@@ -146,6 +146,36 @@
         </div>
       </details>
     </section>
+
+    <section class="tasks-card" aria-label="Task queue">
+      <div class="tasks-header">
+        <h2>Task Queue</h2>
+        <button id="clearDoneTasksBtn" type="button" class="small-btn">Clear Done</button>
+      </div>
+
+      <form class="task-add-form" id="taskAddForm">
+        <input
+          type="text"
+          id="newTaskTitleInput"
+          placeholder="Add a task to focus on..."
+          maxlength="120"
+          required
+        />
+        <select id="newTaskCategorySelect" aria-label="New task category"></select>
+        <input
+          type="number"
+          id="newTaskEstInput"
+          min="1"
+          max="20"
+          value="1"
+          aria-label="Estimated pomodoros"
+          title="Estimated pomodoros"
+        />
+        <button type="submit" class="small-btn primary">Add</button>
+      </form>
+
+      <ul class="task-queue-list" id="taskQueueList"></ul>
+    </section>
     </div>
 
     <section class="analytics-card" aria-label="Session analytics">

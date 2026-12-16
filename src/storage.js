@@ -4,6 +4,7 @@
   const KEYS = {
     SESSIONS: "pomodoro_sessions_v1",
     THEME: "pomodoro_theme_v1",
+    TASKS: "pomodoro_tasks_v1",
     CATEGORIES: "pomodoro_categories_v1",
     SETTINGS: "pomodoro_settings_v1",
     TIMER_STATE: "pomodoro_timer_state_v1",
@@ -134,6 +135,47 @@
     };
   }
 
+  function sanitizeTask(item) {
+    if (!item || typeof item !== "object") return null;
+    if (typeof item.id !== "string" || !item.id.trim() || typeof item.title !== "string") {
+      return null;
+    }
+    const title = item.title.trim().slice(0, 120);
+    if (!title) return null;
+
+    return {
+      id: item.id,
+      title,
+      category:
+        typeof item.category === "string" && item.category.trim()
+          ? item.category.trim().slice(0, 24)
+          : "Other",
+      estPomodoros: clampNumber(item.estPomodoros, 1, 20, 1),
+      completedPomodoros: clampNumber(item.completedPomodoros, 0, 99, 0),
+      done: Boolean(item.done),
+      createdAt:
+        typeof item.createdAt === "string" && !Number.isNaN(new Date(item.createdAt).getTime())
+          ? item.createdAt
+          : new Date().toISOString(),
+    };
+  }
+
+  function loadTasks() {
+    try {
+      const raw = safeGetItem(KEYS.TASKS);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(sanitizeTask).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+
+  function saveTasks(tasks) {
+    return safeSetItem(KEYS.TASKS, JSON.stringify(tasks));
+  }
+
   function sanitizeCategories(rawList) {
     const result = [];
     const seen = new Set();
@@ -200,6 +242,7 @@
             : null,
         isRunning: Boolean(parsed.isRunning),
         completedFocusCount: clampNumber(parsed.completedFocusCount, 0, 100000, 0),
+        activeTaskId: typeof parsed.activeTaskId === "string" ? parsed.activeTaskId : null,
         activeTaskText: typeof parsed.activeTaskText === "string" ? parsed.activeTaskText : "",
         activeCategory: typeof parsed.activeCategory === "string" ? parsed.activeCategory : "DSA",
       };
@@ -218,10 +261,13 @@
     DEFAULT_SETTINGS,
     clampNumber,
     sanitizeSession,
+    sanitizeTask,
     sanitizeCategories,
     sanitizeSettings,
     loadSessions,
     saveSessions,
+    loadTasks,
+    saveTasks,
     loadCategories,
     saveCategories,
     loadSettings,
